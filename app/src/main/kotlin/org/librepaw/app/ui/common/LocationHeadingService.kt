@@ -72,7 +72,18 @@ class LocationHeadingService(private val context: Context, private val trackHead
       override fun onProviderDisabled(provider: String) = Unit
     }
 
+  /**
+   * GPS and network fixes both arrive here: a network fix replaces the current one only if it's
+   * at least as accurate, or the current one is stale (GPS lost its fix, e.g. walking indoors).
+   */
   private fun publish(location: Location) {
+    val current = _location.value
+    if (current != null && location.provider != current.provider) {
+      // A provider's last known fix from long ago, arriving after another's fresh one.
+      if (current.time - location.time > STALE_FIX_MILLIS) return
+      val currentIsFresh = location.time - current.time < STALE_FIX_MILLIS
+      if (currentIsFresh && location.accuracy > current.accuracy) return
+    }
     _location.value = location
     _coordinate.value = Coordinate(location.latitude, location.longitude)
   }
@@ -92,10 +103,14 @@ class LocationHeadingService(private val context: Context, private val trackHead
     }
 
   /**
-   * Picks the best provider that exists, is enabled and is allowed with the permission actually
-   * granted. It used to fall back to the network provider unconditionally when GPS was off, and
-   * request GPS even with only approximate location granted: a device without a network provider
-   * (some emulators, de-Googled ROMs) threw IllegalArgumentException, and GPS with only coarse
+   * Listens to every provider that exists, is enabled and is allowed with the permission actually
+   * granted, GPS and network together. It used to pick only the first of them, so with GPS on it
+   * never asked the network provider: indoors, where GPS often never gets a fix at all, the map
+   * and Find screen sat on "Finding your location" forever (confirmed on a Pixel 2, Android 11)
+   * while Google Maps, using Wi-Fi/cell positioning, located the phone fine.
+   *
+   * Checking existence and permission per provider matters: a device without a network provider
+   * (some emulators, de-Googled ROMs) throws IllegalArgumentException, and GPS with only coarse
    * permission below Android 12 a SecurityException, both crashing the Find screen.
    */
   @SuppressLint("MissingPermission")
@@ -106,12 +121,11 @@ class LocationHeadingService(private val context: Context, private val trackHead
     // From Android 12 on, any provider works with approximate location, its fixes are coarsened.
     val canUseGps = hasFineLocation || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val candidates = if (canUseGps) listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER) else listOf(LocationManager.NETWORK_PROVIDER)
-    val provider =
-      candidates.firstOrNull { it in locationManager.allProviders && locationManager.isProviderEnabled(it) }
-    if (provider != null) {
+    val providers = candidates.filter { it in locationManager.allProviders && locationManager.isProviderEnabled(it) }
+    for (provider in providers) {
       try {
         // Something to show right away, instead of nothing until the provider's first fresh fix.
-        if (_location.value == null) locationManager.getLastKnownLocation(provider)?.let(::publish)
+        locationManager.getLastKnownLocation(provider)?.let(::publish)
         locationManager.requestLocationUpdates(provider, 1_000L, 1f, locationListener)
       } catch (e: SecurityException) {
         // Permission revoked between the check above and here.
@@ -125,5 +139,10 @@ class LocationHeadingService(private val context: Context, private val trackHead
   fun stopUpdating() {
     locationManager.removeUpdates(locationListener)
     sensorManager.unregisterListener(sensorListener)
+  }
+
+  private companion object {
+    /** How long a more accurate fix from one provider wins over a less accurate one from the other. */
+    const val STALE_FIX_MILLIS = 10_000L
   }
 }
