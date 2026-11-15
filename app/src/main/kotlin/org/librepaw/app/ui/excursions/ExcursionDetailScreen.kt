@@ -50,6 +50,7 @@ import org.librepaw.app.ui.common.LIGHT_MAP_STYLE_URL
 import org.librepaw.app.ui.common.MapLibreHost
 import org.librepaw.app.ui.common.asString
 import org.librepaw.app.ui.common.rememberFormatting
+import org.librepaw.app.ui.home.BottomBarClearance
 import org.librepaw.app.ui.theme.LocalDarkTheme
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -94,7 +95,11 @@ fun ExcursionDetailScreen(
       )
     },
   ) { innerPadding ->
-    Column(modifier = Modifier.padding(innerPadding).fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // The map card fills what's left, so without the bar's clearance its bottom ends up behind it.
+    Column(
+      modifier = Modifier.padding(innerPadding).fillMaxSize().padding(16.dp).padding(bottom = BottomBarClearance),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
       if (excursion.isLikelyVehicleTrip) {
         InfoBanner(Icons.Filled.DirectionsCar, stringResource(R.string.excursion_vehicle_notice))
       }
