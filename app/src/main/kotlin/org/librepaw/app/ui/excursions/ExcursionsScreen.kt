@@ -130,9 +130,9 @@ fun ExcursionsScreen(
 @Composable
 private fun ExcursionRow(excursion: Excursion, homeNamesById: Map<Int, String>, onClick: () -> Unit) {
   val format = rememberFormatting()
-  Column(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp)) {
+  Column(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 18.dp)) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-      Text(format.dateTime(excursion.startTime), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+      Text(format.dateTime(excursion.startTime), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
       if (excursion.isOngoing) {
         Badge(icon = Icons.Filled.Pets, text = stringResource(R.string.excursions_away_now), color = MaterialTheme.colorScheme.tertiary)
       } else if (excursion.isLikelyVehicleTrip) {
@@ -146,18 +146,18 @@ private fun ExcursionRow(excursion: Excursion, homeNamesById: Map<Int, String>, 
           Icons.Filled.SwapHoriz,
           contentDescription = null,
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.size(14.dp),
+          modifier = Modifier.size(18.dp),
         )
         Text(
           text,
-          modifier = Modifier.padding(start = 4.dp),
-          style = MaterialTheme.typography.bodySmall,
+          modifier = Modifier.padding(start = 6.dp),
+          style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
     }
 
-    Row(modifier = Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
       excursion.durationMillis?.let { IconLabel(icon = Icons.Filled.Schedule, text = format.duration(it)) }
       excursion.distanceMeters?.let { IconLabel(icon = Icons.Filled.Map, text = format.distance(it)) }
     }
@@ -167,16 +167,16 @@ private fun ExcursionRow(excursion: Excursion, homeNamesById: Map<Int, String>, 
 @Composable
 private fun Badge(icon: ImageVector, text: String, color: Color) {
   Row(verticalAlignment = Alignment.CenterVertically) {
-    Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
-    Text(text, modifier = Modifier.padding(start = 4.dp), style = MaterialTheme.typography.labelMedium, color = color)
+    Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+    Text(text, modifier = Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelLarge, color = color)
   }
 }
 
 @Composable
 private fun IconLabel(icon: ImageVector, text: String) {
   Row(verticalAlignment = Alignment.CenterVertically) {
-    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
-    Text(text, modifier = Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+    Text(text, modifier = Modifier.padding(start = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
   }
 }
 
