@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.GpsOff
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.Refresh
@@ -135,6 +136,8 @@ private fun ExcursionRow(excursion: Excursion, homeNamesById: Map<Int, String>, 
       Text(format.dateTime(excursion.startTime), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
       if (excursion.isOngoing) {
         Badge(icon = Icons.Filled.Pets, text = stringResource(R.string.excursions_away_now), color = MaterialTheme.colorScheme.tertiary)
+      } else if (excursion.endedWithLostSignal) {
+        Badge(icon = Icons.Filled.GpsOff, text = stringResource(R.string.excursions_signal_lost), color = MaterialTheme.colorScheme.onSurfaceVariant)
       } else if (excursion.isLikelyVehicleTrip) {
         Badge(icon = Icons.Filled.DirectionsCar, text = stringResource(R.string.excursions_car_ride), color = MaterialTheme.colorScheme.onSurfaceVariant)
       }

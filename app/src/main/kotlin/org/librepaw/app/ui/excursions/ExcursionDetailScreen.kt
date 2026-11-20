@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.FlagCircle
+import androidx.compose.material.icons.filled.GpsOff
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.Schedule
@@ -100,6 +101,11 @@ fun ExcursionDetailScreen(
       modifier = Modifier.padding(innerPadding).fillMaxSize().padding(16.dp).padding(bottom = BottomBarClearance),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+      // The end shown is only where the tracker was last heard from, worth saying so rather than
+      // letting a seven-minute "walk" look like the whole story.
+      if (excursion.endedWithLostSignal) {
+        InfoBanner(Icons.Filled.GpsOff, stringResource(R.string.excursion_lost_signal_notice))
+      }
       if (excursion.isLikelyVehicleTrip) {
         InfoBanner(Icons.Filled.DirectionsCar, stringResource(R.string.excursion_vehicle_notice))
       }

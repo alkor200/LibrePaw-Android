@@ -127,6 +127,8 @@
     <string name="excursions_empty_description">Once %1$s leaves home and comes back, excursions will show up here. Make sure a home location is set first.</string>
     <string name="excursions_away_now">Away now</string>
     <string name="excursions_car_ride">Car ride?</string>
+    <string name="excursions_signal_lost">Signal lost</string>
+    <string name="excursion_lost_signal_notice">The tracker stopped reporting here, e.g. because its battery ran out. The walk itself probably went on longer.</string>
     <string name="excursion_vehicle_notice">This looks like a car or train ride, it isn\'t counted in your totals.</string>
     <string name="excursion_started">Started</string>
     <string name="excursion_status">Status</string>

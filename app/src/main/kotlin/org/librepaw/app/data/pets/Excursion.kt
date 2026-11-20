@@ -13,6 +13,13 @@ data class Excursion(
   val distanceMeters: Double?,
   val startHomeId: Int?,
   val endHomeId: Int?,
+  /**
+   * `true` when this excursion didn't end with the pet coming home, but with the tracker going
+   * silent far from home for hours (empty battery, no network, see ADR-0030 on the iOS side).
+   * [endTime] is then the last fix before that silence, the walk itself may well have gone on
+   * longer. Defaults to `false` so excursions cached before it existed still decode.
+   */
+  val endedWithLostSignal: Boolean = false,
 ) {
   val isOngoing: Boolean
     get() = endTime == null

@@ -33,9 +33,9 @@ class LifetimeStatsStore(private val prefs: SharedPreferences) {
     prefs.edit().clear().apply()
   }
 
-  // v3 (and v2 before it): rebuilt together with the excursions cache (see its own key), totals
-  // folded from a cache missing walks would stay short forever.
-  private fun key(petId: Int, serverKey: String) = "v3:$serverKey:$petId"
+  // v4 (and v3, v2 before it): rebuilt together with the excursions cache (see its own key), totals
+  // folded from wrongly computed excursions would stay wrong forever.
+  private fun key(petId: Int, serverKey: String) = "v4:$serverKey:$petId"
 
   companion object {
     /** Must match the exclusion rules in `backup_rules.xml` / `data_extraction_rules.xml`. */

@@ -123,6 +123,8 @@
     <string name="excursions_empty_description">Sobald %1$s das Zuhause verlässt und zurückkehrt, erscheinen hier die Ausflüge. Stelle zuerst sicher, dass ein Zuhause festgelegt ist.</string>
     <string name="excursions_away_now">Gerade unterwegs</string>
     <string name="excursions_car_ride">Autofahrt?</string>
+    <string name="excursions_signal_lost">Signal verloren</string>
+    <string name="excursion_lost_signal_notice">Der Tracker hat sich hier zuletzt gemeldet, z. B. weil sein Akku leer war. Der Spaziergang ging vermutlich noch weiter.</string>
     <string name="excursion_vehicle_notice">Das sieht nach einer Auto- oder Zugfahrt aus und wird nicht in die Gesamtwerte eingerechnet.</string>
     <string name="excursion_started">Gestartet</string>
     <string name="excursion_status">Status</string>

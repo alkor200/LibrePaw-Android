@@ -53,11 +53,11 @@ class ExcursionCacheStore(private val prefs: SharedPreferences) {
       result
     }
 
-  // v3: caches written before TraccarPetRepository.splitIntoExcursions can hold a walk closed at a
-  // homecoming pause as final while its exit/enter pair was still open, with the watermark past the
-  // exit, so the next walk is missing for good. v2 was the same for the coverage-gap fix in
+  // v4: caches written before ADR-0030 (iOS side) hold a walk whose tracker died on the way as one
+  // excursion lasting until it was next switched on, and fence jitter as a one-minute walk. v3 was
+  // the same for TraccarPetRepository.splitIntoExcursions, v2 for the coverage-gap fix in
   // mergeExcursions. A new key rebuilds every one of them once.
-  private fun key(petId: Int, serverKey: String) = "v3:$serverKey:$petId"
+  private fun key(petId: Int, serverKey: String) = "v4:$serverKey:$petId"
 
   companion object {
     /** Must match the exclusion rules in `backup_rules.xml` / `data_extraction_rules.xml`. */

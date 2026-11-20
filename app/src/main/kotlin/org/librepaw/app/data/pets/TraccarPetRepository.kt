@@ -229,6 +229,25 @@ class TraccarPetRepository(
     const val QUIET_GAP_AFTER_HOME_PROXIMITY_MILLIS = 5 * 60 * 1000L
 
     /**
+     * How long the trail has to go silent *away* from home before [splitIntoExcursions] stops
+     * waiting for the walk to continue and ends it at the last fix instead (ADR-0030 on the iOS
+     * side). Unlike near home, the tracker never sleeps on its own out there, so a gap this long
+     * means an empty battery or no network at all, not a pause. Long enough that an ordinary dead
+     * spot (a tunnel, a stretch of forest) doesn't cut a walk in two, short enough that a battery
+     * dying on the evening walk doesn't stretch that walk until the tracker is next switched on,
+     * confirmed live: Phoebe's 2026-11-15 evening walk read as 23 hours long.
+     */
+    const val LOST_SIGNAL_GAP_MILLIS = 2 * 60 * 60 * 1000L
+
+    /**
+     * A closed excursion this short that never got clearly away from home (beyond radius plus
+     * [HOME_PROXIMITY_SLACK_METERS]) is GPS jitter at the fence, not a walk: confirmed live, an exit
+     * at 50m from a 40m home and an enter at 33m exactly one minute later, which the
+     * [MINIMUM_EXCURSION_DURATION_MILLIS] filter (strictly under 60 seconds) let through.
+     */
+    const val MAXIMUM_JITTER_DURATION_MILLIS = 5 * 60 * 1000L
+
+    /**
      * Where to start a live fetch from, given what's already cached. Uses the watermark when the
      * cache's own coverage already reaches back to (or before) `from`, never when there's a gap
      * between the true start of history and wherever an earlier, narrower call first populated
@@ -341,6 +360,12 @@ class TraccarPetRepository(
      *   home (beyond radius plus [HOME_PROXIMITY_SLACK_METERS]), backdated over the moving
      *   positions right before it that are already outside the home's own radius (see
      *   [nextDepartureIndex]). No such position, no further segment: the pet stayed home.
+     * - A segment also ends at its last fix before the tracker goes silent for
+     *   [LOST_SIGNAL_GAP_MILLIS] away from home (ADR-0030 on the iOS side), marked
+     *   [Excursion.endedWithLostSignal]. Once the tracker reports again, a new segment starts as
+     *   soon as the trail is clearly away from home.
+     * - A closed segment shorter than [MAXIMUM_JITTER_DURATION_MILLIS] that never got clearly away
+     *   from home is jitter at the fence and dropped.
      * - A segment that never got clearly away before its pause, and is followed by a departure,
      *   wasn't a trip of its own: an exit that was only GPS jitter at the fence (confirmed live,
      *   Phoebe "left" at 48m from a 40m home and slept there for hours before the real walk the
@@ -376,17 +401,43 @@ class TraccarPetRepository(
           homecomingPauseIndex(sorted, segmentStartIndex, homes, trailEndTimeMillis = trailEndTimeMillis)?.takeIf { (index, homeId) ->
             shouldPreferHomecoming(Homecoming(fixTimeOf(sorted[index]), homeId), enterTime)
           }
+        val lostSignal = lostSignalIndex(sorted, segmentStartIndex, homes, trailEndTimeMillis)
 
-        if (pause == null) {
+        if (lostSignal != null && (pause == null || lostSignal < pause.first)) {
+          // The tracker went silent away from home (see LOST_SIGNAL_GAP_MILLIS): the walk ends at
+          // its last fix, nobody knows when the pet really got home.
           excursions +=
             excursion(
               id = segmentId,
               startTime = segmentStartTime,
+              endTime = fixTimeOf(sorted[lostSignal]),
+              positions = sorted.subList(segmentStartIndex, lostSignal + 1),
+              startHomeId = segmentStartHomeId,
+              endHomeId = null,
+              endedWithLostSignal = true,
+            )
+          // Whatever the tracker reports once it's back is a walk of its own if it's clearly away
+          // from home by then, the pet can't have been out all that time.
+          val departureIndex = nextDepartureIndex(sorted, lostSignal, homes) ?: return excursions
+          segmentId = -sorted[departureIndex].id
+          segmentStartHomeId = null
+          segmentStartTime = fixTimeOf(sorted[departureIndex])
+          segmentStartIndex = departureIndex
+          continue
+        }
+
+        if (pause == null) {
+          val positions = sorted.subList(minOf(segmentStartIndex, sorted.size), sorted.size)
+          val segment =
+            excursion(
+              id = segmentId,
+              startTime = segmentStartTime,
               endTime = enterTime,
-              positions = sorted.subList(minOf(segmentStartIndex, sorted.size), sorted.size),
+              positions = positions,
               startHomeId = segmentStartHomeId,
               endHomeId = enter?.geofenceId,
             )
+          if (!isJitter(segment, positions, homes)) excursions += segment
           return excursions
         }
 
@@ -395,15 +446,17 @@ class TraccarPetRepository(
         val segmentWentAway = sorted.subList(segmentStartIndex, pauseIndex + 1).any { !isNearAnyHome(it, homes) }
 
         if (segmentWentAway || departureIndex == null) {
-          excursions +=
+          val positions = sorted.subList(segmentStartIndex, pauseIndex + 1)
+          val segment =
             excursion(
               id = segmentId,
               startTime = segmentStartTime,
               endTime = fixTimeOf(sorted[pauseIndex]),
-              positions = sorted.subList(segmentStartIndex, pauseIndex + 1),
+              positions = positions,
               startHomeId = segmentStartHomeId,
               endHomeId = pauseHomeId,
             )
+          if (!isJitter(segment, positions, homes)) excursions += segment
         }
 
         if (departureIndex == null) return excursions
@@ -417,6 +470,24 @@ class TraccarPetRepository(
         segmentStartTime = fixTimeOf(sorted[departureIndex])
         segmentStartIndex = departureIndex
       }
+    }
+
+    /**
+     * The first position from [startIndex] on that is away from every home (beyond radius plus
+     * slack, near home a silence is the tracker asleep, see [homecomingPauseIndex]) and followed by
+     * at least [LOST_SIGNAL_GAP_MILLIS] of silence, measured against [trailEndTimeMillis] for the
+     * last position.
+     */
+    private fun lostSignalIndex(sorted: List<TraccarPosition>, startIndex: Int, homes: List<HomeGeofence>, trailEndTimeMillis: Long): Int? =
+      (startIndex until sorted.size).firstOrNull { index ->
+        val nextTime = if (index + 1 < sorted.size) fixTimeOf(sorted[index + 1]) else trailEndTimeMillis
+        !isNearAnyHome(sorted[index], homes) && nextTime - fixTimeOf(sorted[index]) >= LOST_SIGNAL_GAP_MILLIS
+      }
+
+    /** Closed, shorter than [MAXIMUM_JITTER_DURATION_MILLIS], and never clearly away from home: GPS jitter at the fence, not a walk. */
+    private fun isJitter(excursion: Excursion, positions: List<TraccarPosition>, homes: List<HomeGeofence>): Boolean {
+      val duration = excursion.durationMillis ?: return false
+      return duration < MAXIMUM_JITTER_DURATION_MILLIS && positions.all { isNearAnyHome(it, homes) }
     }
 
     /**
@@ -447,6 +518,7 @@ class TraccarPetRepository(
       positions: List<TraccarPosition>,
       startHomeId: Int?,
       endHomeId: Int?,
+      endedWithLostSignal: Boolean = false,
     ): Excursion {
       val coordinates = positions.map { Coordinate(it.latitude, it.longitude) }
       val distance = if (coordinates.size > 1) coordinates.zipWithNext().sumOf { (a, b) -> a.distanceMeters(b) } else null
@@ -459,6 +531,7 @@ class TraccarPetRepository(
         distanceMeters = distance,
         startHomeId = startHomeId,
         endHomeId = endHomeId,
+        endedWithLostSignal = endedWithLostSignal,
       )
     }
 
