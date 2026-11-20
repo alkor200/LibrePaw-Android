@@ -1,6 +1,9 @@
 package org.librepaw.app.data.traccar
 
+import java.net.InetAddress
+import java.net.ServerSocket
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -11,6 +14,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import okhttp3.Headers.Companion.headersOf
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -113,15 +117,34 @@ class TraccarClientTest {
 
   @Test
   fun failedTlsHandshake_isSecureConnection_notTransport() = runTest {
-    // https:// against a server that only speaks plain HTTP: the TLS handshake can't succeed. Via
-    // "localhost", so the IPv6 route fails to connect first and the TLS failure on the IPv4 route
-    // only comes as a suppressed exception, see TraccarClient.tlsFailureIn.
-    val plainServerAsHttps = server.url("/").newBuilder().scheme("https").build()
-    val httpsClient = TraccarClient(TraccarCredentials(plainServerAsHttps, "user@example.org", Secret.Token("token-abc")))
-    server.enqueue(MockResponse(200, body = "[]"))
+    // https:// against a socket that answers with plain text right away, so the TLS handshake
+    // fails on the spot, every time. (MockWebServer sometimes answered a ClientHello only after
+    // the 10 second read timeout, which made this a timeout instead.) Bound to IPv4 only and
+    // reached via "localhost": where localhost resolves to ::1 first, that route is refused and
+    // the TLS failure on the IPv4 route only arrives as a suppressed exception, see
+    // TraccarClient.tlsFailureIn.
+    val plainTextServer = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
+    val responder =
+      thread {
+        runCatching {
+          while (true) {
+            plainTextServer.accept().use { socket ->
+              socket.getOutputStream().write("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n".toByteArray())
+            }
+          }
+        }
+      }
+    try {
+      val url = "https://localhost:${plainTextServer.localPort}/".toHttpUrl()
+      val httpsClient = TraccarClient(TraccarCredentials(url, "user@example.org", Secret.Token("token-abc")))
 
-    val failure = failureOf { httpsClient.fetchDevices() }
-    assertTrue("was $failure (${failure.cause})", failure is TraccarError.SecureConnection)
+      val failure = withContext(Dispatchers.IO) { failureOf { httpsClient.fetchDevices() } }
+
+      assertTrue("was $failure (${failure.cause})", failure is TraccarError.SecureConnection)
+    } finally {
+      plainTextServer.close()
+      responder.join()
+    }
   }
 
   private suspend fun failureOf(block: suspend () -> Unit): Throwable {
