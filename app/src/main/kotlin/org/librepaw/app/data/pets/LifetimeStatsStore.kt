@@ -33,9 +33,11 @@ class LifetimeStatsStore(private val prefs: SharedPreferences) {
     prefs.edit().clear().apply()
   }
 
-  // v4 (and v3, v2 before it): rebuilt together with the excursions cache (see its own key), totals
-  // folded from wrongly computed excursions would stay wrong forever.
-  private fun key(petId: Int, serverKey: String) = "v4:$serverKey:$petId"
+  // v5: totals cached before firstExcursionStartTime existed can't tell when the first excursion
+  // was, rebuilt once from the (unchanged) excursions cache. v4, v3 and v2 were rebuilt together
+  // with the excursions cache (see its own key), totals folded from wrongly computed excursions
+  // would stay wrong forever.
+  private fun key(petId: Int, serverKey: String) = "v5:$serverKey:$petId"
 
   companion object {
     /** Must match the exclusion rules in `backup_rules.xml` / `data_extraction_rules.xml`. */

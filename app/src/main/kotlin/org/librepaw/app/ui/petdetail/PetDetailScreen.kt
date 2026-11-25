@@ -21,11 +21,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Battery0Bar
 import androidx.compose.material.icons.filled.Battery2Bar
 import androidx.compose.material.icons.filled.Battery4Bar
 import androidx.compose.material.icons.filled.Battery6Bar
 import androidx.compose.material.icons.filled.BatteryFull
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Explore
@@ -430,6 +432,13 @@ private fun statTiles(pet: Pet, viewModel: PetDetailViewModel): List<Tile> {
   viewModel.lifetimeStats?.takeIf { it.totalDurationMillis > 0 }?.let {
     tiles +=
       Tile(Icons.Filled.Pets, stringResource(R.string.pet_detail_total_time_away), format.duration(it.totalDurationMillis), onRecalculate = viewModel::recalculate)
+  }
+  // Spread over every day since the first walk, see LifetimeStats.dailyAverages.
+  viewModel.lifetimeStats?.dailyAverages()?.takeIf { it.distanceMeters > 0 }?.let {
+    tiles +=
+      Tile(Icons.Filled.BarChart, stringResource(R.string.pet_detail_average_distance), format.distance(it.distanceMeters), onRecalculate = viewModel::recalculate)
+    tiles +=
+      Tile(Icons.Filled.CalendarMonth, stringResource(R.string.pet_detail_average_time_away), format.duration(it.durationMillis), onRecalculate = viewModel::recalculate)
   }
   return tiles
 }

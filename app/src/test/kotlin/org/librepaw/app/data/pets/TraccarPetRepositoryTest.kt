@@ -268,6 +268,41 @@ class TraccarPetRepositoryTest {
     assertNull(newCache.cachedThroughEndTime)
   }
 
+  @Test
+  fun mergeLifetimeStats_remembersWhenTheEarliestWalkStarted_ignoringVehicleTrips_acrossRuns() {
+    val now = System.currentTimeMillis()
+    val day = 86_400_000L
+    val walk = excursion(1, now - 10 * day, now - 10 * day + 1_800_000L, distanceMeters = 1_500.0)
+    // 10 km in 10 minutes: a car ride, not a walk.
+    val carRide = excursion(2, now - 20 * day, now - 20 * day + 600_000L, distanceMeters = 10_000.0)
+
+    val (stats, cache) = TraccarPetRepository.mergeLifetimeStats(cached = null, recentExcursions = listOf(walk, carRide))
+    assertEquals(walk.startTime, stats.firstExcursionStartTime)
+
+    val later = excursion(3, now - 3_600_000L, now - 1_800_000L, distanceMeters = 1_000.0)
+    val (nextStats, _) = TraccarPetRepository.mergeLifetimeStats(cache, listOf(later))
+    assertEquals(walk.startTime, nextStats.firstExcursionStartTime)
+  }
+
+  @Test
+  fun dailyAverages_spreadOverEveryCalendarDaySinceTheFirstWalk_bothEndsIncluded() {
+    val berlin = java.util.TimeZone.getTimeZone("Europe/Berlin")
+    fun at(day: Int, hour: Int) =
+      java.util.Calendar.getInstance(berlin).apply { clear(); set(2026, java.util.Calendar.OCTOBER, day, hour, 0) }.timeInMillis
+    // Across the switch from summer time on October 25th.
+    val stats = LifetimeStats(totalDistanceMeters = 20_000.0, totalDurationMillis = 10 * 3_600_000L, firstExcursionStartTime = at(20, 21))
+
+    val averages = stats.dailyAverages(nowMillis = at(29, 8), timeZone = berlin)!!
+
+    assertEquals(2_000.0, averages.distanceMeters, 0.001)
+    assertEquals(3_600_000L, averages.durationMillis)
+  }
+
+  @Test
+  fun dailyAverages_noExcursionYet_isNull() {
+    assertNull(LifetimeStats(0.0, 0L).dailyAverages())
+  }
+
   private fun event(id: Int, eventTime: String, geofenceId: Int = 1) =
     TraccarEvent(id = id.toLong(), type = "geofenceExit", eventTime = eventTime, deviceId = 1, geofenceId = geofenceId)
 

@@ -82,6 +82,8 @@
     <string name="pet_detail_time_away_today">Heute unterwegs</string>
     <string name="pet_detail_total_distance">Gesamtstrecke</string>
     <string name="pet_detail_total_time_away">Gesamt unterwegs</string>
+    <string name="pet_detail_average_distance">Ø Strecke pro Tag</string>
+    <string name="pet_detail_average_time_away">Ø Unterwegs pro Tag</string>
     <string name="pet_detail_recalculate">Gesamtwerte neu berechnen</string>
     <string name="edit_pet_title">Haustier bearbeiten</string>
     <string name="edit_pet_choose_photo">Foto auswählen</string>

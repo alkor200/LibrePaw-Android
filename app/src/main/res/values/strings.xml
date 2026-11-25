@@ -86,6 +86,8 @@
     <string name="pet_detail_time_away_today">Time Away Today</string>
     <string name="pet_detail_total_distance">Total Distance</string>
     <string name="pet_detail_total_time_away">Total Time Away</string>
+    <string name="pet_detail_average_distance">Avg. Distance per Day</string>
+    <string name="pet_detail_average_time_away">Avg. Time Away per Day</string>
     <string name="pet_detail_recalculate">Recalculate Lifetime Stats</string>
     <string name="edit_pet_title">Edit Pet</string>
     <string name="edit_pet_choose_photo">Choose a Photo</string>

@@ -615,6 +615,7 @@ class TraccarPetRepository(
       var totalDistance = cached?.totalDistanceMeters ?: 0.0
       var totalDuration = cached?.totalDurationMillis ?: 0L
       var newWatermark = originalWatermark
+      var firstStart = cached?.firstExcursionStartTime
 
       for (excursion in recentExcursions) {
         val endTime = excursion.endTime ?: continue
@@ -622,21 +623,23 @@ class TraccarPetRepository(
         if (!excursion.isLikelyVehicleTrip) {
           totalDistance += excursion.distanceMeters ?: 0.0
           totalDuration += excursion.durationMillis ?: 0L
+          firstStart = minOf(firstStart ?: excursion.startTime, excursion.startTime)
         }
         if (newWatermark == null || endTime > newWatermark) {
           newWatermark = endTime
         }
       }
 
-      val newCache = CachedLifetimeStats(totalDistance, totalDuration, newWatermark)
+      val newCache = CachedLifetimeStats(totalDistance, totalDuration, newWatermark, firstStart)
 
       val ongoing = recentExcursions.firstOrNull { it.isOngoing }
       if (ongoing != null) {
         totalDistance += ongoing.distanceMeters ?: 0.0
         totalDuration += System.currentTimeMillis() - ongoing.startTime
+        firstStart = minOf(firstStart ?: ongoing.startTime, ongoing.startTime)
       }
 
-      return LifetimeStats(totalDistance, totalDuration) to newCache
+      return LifetimeStats(totalDistance, totalDuration, firstStart) to newCache
     }
   }
 
