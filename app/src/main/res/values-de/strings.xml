@@ -141,8 +141,12 @@
     <string name="trail_title">Spur</string>
     <string name="trail_empty_title">Noch keine Spur</string>
     <string name="trail_empty_description">%1$s war in den letzten %2$s auf keinem Ausflug.</string>
+    <string name="trail_empty_description_all_time">%1$s war noch auf keinem Ausflug.</string>
     <string name="trail_couldnt_load">Spur konnte nicht geladen werden</string>
+    <string name="trail_window_all_time">Alle</string>
+    <string name="trail_window_all_time_short">Alle</string>
     <string name="trail_window_one_day">24 Stunden</string>
+    <string name="trail_window_one_day_short">24 Std.</string>
     <string name="trail_window_three_days">3 Tage</string>
     <string name="trail_window_seven_days">7 Tage</string>
     <string name="trail_window_thirty_days">30 Tage</string>

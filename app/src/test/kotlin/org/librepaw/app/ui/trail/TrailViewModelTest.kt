@@ -64,12 +64,21 @@ class TrailViewModelTest {
   }
 
   @Test
+  fun allTime_isTheDefault_andReachesBackToTheVeryBeginning() {
+    val viewModel = TrailViewModel(petId = 1, petRepository = FakePetRepository(emptyList(), emptyMap()))
+    val now = date(20)
+
+    assertEquals(TrailWindow.ALL_TIME, viewModel.window)
+    assertEquals(0L to now, viewModel.interval(now, berlin))
+  }
+
+  @Test
   fun selectWindow_sameWindow_doesNotReload() {
     val repository = FakePetRepository(excursions = emptyList(), trailsByExcursionId = emptyMap())
     val viewModel = TrailViewModel(petId = 1, petRepository = repository)
     dispatcher.scheduler.advanceUntilIdle()
 
-    viewModel.selectWindow(TrailWindow.ONE_DAY)
+    viewModel.selectWindow(TrailWindow.ALL_TIME)
     dispatcher.scheduler.advanceUntilIdle()
 
     assertEquals(1, repository.fetchExcursionsCallCount)

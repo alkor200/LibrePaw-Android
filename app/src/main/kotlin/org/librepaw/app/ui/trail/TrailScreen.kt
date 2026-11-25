@@ -3,6 +3,7 @@ package org.librepaw.app.ui.trail
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -148,7 +149,9 @@ fun TrailScreen(
             Text(stringResource(R.string.trail_empty_title), style = MaterialTheme.typography.titleMedium)
             Text(
               // Not the label lowercased: German capitalizes nouns mid-sentence ("24 Stunden").
-              if (viewModel.window == TrailWindow.CUSTOM) {
+              if (viewModel.window == TrailWindow.ALL_TIME) {
+                stringResource(R.string.trail_empty_description_all_time, petName)
+              } else if (viewModel.window == TrailWindow.CUSTOM) {
                 stringResource(
                   R.string.trail_empty_description_custom,
                   petName,
@@ -233,8 +236,10 @@ private fun WindowPicker(
               onClick = { onSelect(window) },
               shape = SegmentedButtonDefaults.itemShape(index = index, count = TrailWindow.presets.size),
               icon = {},
+              // Five segments plus the calendar button: the default padding left room for "24" only.
+              contentPadding = PaddingValues(horizontal = 4.dp),
             ) {
-              Text(stringResource(window.label), maxLines = 1)
+              Text(stringResource(window.segmentLabel), maxLines = 1, style = MaterialTheme.typography.labelMedium)
             }
           }
         }

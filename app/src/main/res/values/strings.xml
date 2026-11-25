@@ -145,8 +145,12 @@
     <string name="trail_title">Trail</string>
     <string name="trail_empty_title">No Trail Yet</string>
     <string name="trail_empty_description">%1$s hasn\'t been on an excursion in the last %2$s.</string>
+    <string name="trail_empty_description_all_time">%1$s hasn\'t been on an excursion yet.</string>
     <string name="trail_couldnt_load">Couldn\'t Load Trail</string>
+    <string name="trail_window_all_time">All Time</string>
+    <string name="trail_window_all_time_short">All</string>
     <string name="trail_window_one_day">24 Hours</string>
+    <string name="trail_window_one_day_short">24 h</string>
     <string name="trail_window_three_days">3 Days</string>
     <string name="trail_window_seven_days">7 Days</string>
     <string name="trail_window_thirty_days">30 Days</string>

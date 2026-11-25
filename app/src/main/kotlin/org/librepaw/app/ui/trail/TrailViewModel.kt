@@ -21,12 +21,12 @@ import org.librepaw.app.ui.common.UiText
 import org.librepaw.app.ui.common.toUiText
 
 /**
- * Aggregates every excursion in an adjustable window (default 24 hours, or a custom range of
+ * Aggregates every excursion in an adjustable window (default all of them, or a custom range of
  * days), each with its own trail, for [TrailScreen] to draw as a separate colored route. Replaces the old single-day
  * "Today's Trail" view (see ADR-0020 on the iOS side).
  */
 class TrailViewModel(private val petId: Int, private val petRepository: PetRepository) : ViewModel() {
-  var window by mutableStateOf(TrailWindow.ONE_DAY)
+  var window by mutableStateOf(TrailWindow.ALL_TIME)
     private set
 
   /** The days shown while [window] is [TrailWindow.CUSTOM]. Defaults to the last seven days until the user picks one. */
@@ -69,10 +69,12 @@ class TrailViewModel(private val petId: Int, private val petRepository: PetRepos
   fun retry() = load()
 
   /**
-   * The span [window] currently covers: a preset reaches back from [now], a custom range runs from
-   * the start of its first day to the end of its last, but never past [now].
+   * The span [window] currently covers: all time from the very beginning, a preset reaches back from
+   * [now], a custom range runs from the start of its first day to the end of its last, but never
+   * past [now].
    */
   fun interval(now: Long = System.currentTimeMillis(), timeZone: TimeZone = TimeZone.getDefault()): Pair<Long, Long> {
+    if (window == TrailWindow.ALL_TIME) return 0L to now
     window.millis?.let { return (now - it) to now }
     val from = startOfDay(customRange.firstDay, timeZone)
     val endOfLastDay = startOfDay(customRange.lastDay, timeZone, plusDays = 1)
