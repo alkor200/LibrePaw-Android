@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
 
 /**
  * A battery drawn like the one in a phone's status bar: an outline with a terminal nub, filled up
- * to the level, and the percentage itself inside it. Red below 20 %, the same threshold the pet
+ * to the level, and the percentage itself, "%" included, inside it. Red below 20 %, the same threshold the pet
  * list's badge uses. An estimated level gets a "≈" in front of the number, inside the battery too,
  * which is a little wider for it. Same as the iOS app's BatteryGauge.
  *
@@ -35,7 +35,7 @@ import kotlin.math.roundToInt
 fun BatteryGauge(percent: Double, modifier: Modifier = Modifier, isEstimate: Boolean = false, height: Dp = 16.dp) {
   val level = (percent / 100).coerceIn(0.0, 1.0).toFloat()
   val isLow = percent < 20
-  val width = height * (if (isEstimate) 2.5f else 2.1f)
+  val width = height * (if (isEstimate) 3.0f else 2.6f)
   val outline = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
   val fill = (if (isLow) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant).copy(alpha = 0.45f)
 
@@ -52,7 +52,7 @@ fun BatteryGauge(percent: Double, modifier: Modifier = Modifier, isEstimate: Boo
             .background(fill, RoundedCornerShape(height * 0.2f))
       )
       Text(
-        (if (isEstimate) "≈" else "") + percent.roundToInt(),
+        (if (isEstimate) "≈" else "") + percent.roundToInt() + "%",
         modifier = Modifier.width(width),
         textAlign = TextAlign.Center,
         color = if (isLow) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
