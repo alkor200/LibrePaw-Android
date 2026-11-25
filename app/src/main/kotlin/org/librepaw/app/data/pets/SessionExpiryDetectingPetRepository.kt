@@ -61,4 +61,7 @@ class SessionExpiryDetectingPetRepository(
 
   // Not checked: only ever called on the way out anyway.
   override suspend fun endSession() = base.endSession()
+
+  /** Not checked: it never throws, a failure just means the generic curve. */
+  override suspend fun batteryCurve(petId: Int): BatteryCurve = base.batteryCurve(petId)
 }

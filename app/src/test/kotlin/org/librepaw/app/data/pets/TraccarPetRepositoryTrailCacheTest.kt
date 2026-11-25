@@ -35,6 +35,7 @@ class TraccarPetRepositoryTrailCacheTest {
         ExcursionCacheStore(InMemorySharedPreferences()),
         LifetimeStatsStore(InMemorySharedPreferences()),
         RouteCacheStore(Files.createTempDirectory("routes").toFile()),
+        BatteryCurveStore(InMemorySharedPreferences()),
       )
   }
 

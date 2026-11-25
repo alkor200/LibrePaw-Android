@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.librepaw.app.data.pets.Pet
+import org.librepaw.app.data.pets.BatteryCurve
 import org.librepaw.app.data.pets.PetRepository
 import org.librepaw.app.data.traccar.TraccarError
 
@@ -71,7 +72,14 @@ fun PetAvatar(
       }
     }
 
-    val batteryPercent = pet.lastPosition?.batteryLevelPercent
+    // This tracker's own curve for a level estimated from the voltage (see
+    // PetRepository.batteryCurve), cached there, so cheap to ask for on every appearance.
+    val needsCurve = showBatteryBadge && pet.lastPosition?.batteryLevelPercent == null && pet.lastPosition?.batteryVoltage != null
+    val batteryCurve by
+      produceState(initialValue = BatteryCurve.GENERIC, key1 = pet.id, key2 = needsCurve) {
+        if (needsCurve) value = petRepository.batteryCurve(pet.id)
+      }
+    val batteryPercent = pet.lastPosition?.battery(batteryCurve)?.percent
     if (showBatteryBadge && batteryPercent != null) {
       Surface(
         shape = CircleShape,

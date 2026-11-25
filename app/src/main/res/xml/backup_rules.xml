@@ -14,10 +14,12 @@
         <exclude domain="sharedpref" path="librepaw_secure_session.xml"/>
     <!--
    Cached excursions (start/end coordinates, i.e. where the pet lives) and
-   lifetime totals are derived from one account's server data and cleared on
+   lifetime totals (and each tracker's learned battery curve, see
+   BatteryCurveStore.PREFS_FILE_NAME) are derived from one account's server data and cleared on
    logout, they're rebuilt from the server anyway. See
    ExcursionCacheStore.PREFS_FILE_NAME and LifetimeStatsStore.PREFS_FILE_NAME.
    -->
     <exclude domain="sharedpref" path="librepaw_excursion_cache.xml"/>
     <exclude domain="sharedpref" path="librepaw_lifetime_stats.xml"/>
+        <exclude domain="sharedpref" path="librepaw_battery_curve.xml"/>
 </full-backup-content>

@@ -21,6 +21,7 @@ class TraccarPetRepository(
   private val excursionCacheStore: ExcursionCacheStore,
   private val lifetimeStatsStore: LifetimeStatsStore,
   private val routeCacheStore: RouteCacheStore,
+  private val batteryCurveStore: BatteryCurveStore,
   private val photoCache: PhotoCache = PhotoCache(),
   /** One per repository, i.e. per signed-in session (see LiveAuthenticationService.makePetRepository). */
   private val permissionsCache: AccountPermissionsCache = AccountPermissionsCache(),
@@ -75,6 +76,27 @@ class TraccarPetRepository(
     val trail = positions.sortedBy { TraccarDates.parse(it.fixTime) ?: 0L }.map(PetMapping::position)
     if (isFinal) routeCacheStore.save(trail, petId, serverKey, fromEpochMillis, toEpochMillis)
     return trail
+  }
+
+  override suspend fun batteryCurve(petId: Int): BatteryCurve {
+    val cached = batteryCurveStore.load(petId, serverKey)
+    val now = System.currentTimeMillis()
+    if (cached != null && now - cached.computedAt < BATTERY_CURVE_MAXIMUM_AGE_MILLIS) return cached.curve ?: BatteryCurve.GENERIC
+    val positions =
+      try {
+        client.fetchPositionHistory(petId, now - BATTERY_HISTORY_WINDOW_MILLIS, now)
+      } catch (e: TraccarError) {
+        return cached?.curve ?: BatteryCurve.GENERIC
+      }
+    val samples =
+      positions.mapNotNull { position ->
+        val volts = position.batteryVoltage ?: return@mapNotNull null
+        val time = TraccarDates.parse(position.fixTime) ?: return@mapNotNull null
+        BatteryCalibration.Sample(time, volts)
+      }
+    val curve = BatteryCalibration.curve(samples)
+    batteryCurveStore.save(CachedBatteryCurve(curve, computedAt = now), petId, serverKey)
+    return curve ?: BatteryCurve.GENERIC
   }
 
   // MARK: - Home geofences (see ADR-0014/ADR-0016 on the iOS side)
@@ -236,6 +258,15 @@ class TraccarPetRepository(
   }
 
   companion object {
+    /**
+     * How much voltage history [batteryCurve] learns from: a few weeks holds several full discharges
+     * for a tracker charged every few days, while staying a single request.
+     */
+    const val BATTERY_HISTORY_WINDOW_MILLIS = 45 * 24 * 60 * 60 * 1000L
+
+    /** How long a learned battery curve is reused before relearning it. */
+    const val BATTERY_CURVE_MAXIMUM_AGE_MILLIS = 24 * 60 * 60 * 1000L
+
     /**
      * How long ago a range has to have ended before its position history counts as final and gets
      * cached, see [fetchTrail]: a tracker that lost its connection uploads buffered positions late,

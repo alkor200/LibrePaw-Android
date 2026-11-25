@@ -32,6 +32,7 @@ object PetMapping {
       speedKilometersPerHour = position.speed * 1.852,
       address = position.address,
       batteryLevelPercent = (position.attributes["batteryLevel"] as? JsonPrimitive)?.doubleOrNull,
+      batteryVoltage = position.batteryVoltage,
     )
 
   private fun status(raw: String): Pet.Status =

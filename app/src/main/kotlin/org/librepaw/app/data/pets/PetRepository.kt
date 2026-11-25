@@ -49,4 +49,12 @@ interface PetRepository {
 
   /** Best-effort, never throws: ends any server-side session this repository opened, on logout. */
   suspend fun endSession() {}
+
+  /**
+   * The curve to estimate this pet's battery level from its voltage with, learned from its own
+   * recent voltage history (see [BatteryCalibration]), or [BatteryCurve.GENERIC] while there's no
+   * full discharge on record yet or it can't be loaded. Never throws, the battery level is a
+   * best-effort extra.
+   */
+  suspend fun batteryCurve(petId: Int): BatteryCurve = BatteryCurve.GENERIC
 }

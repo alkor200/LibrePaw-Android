@@ -75,6 +75,15 @@ class PetMappingTest {
     assertEquals(72.0, position.batteryLevelPercent)
   }
 
+  @Test
+  fun position_readsTheBatteryVoltage_forTrackersThatReportOnlyThat() {
+    // What the MT710 sends over tlt2h: `battery` in volts, no batteryLevel.
+    val position = PetMapping.position(traccarPosition(attributes = mapOf("battery" to JsonPrimitive(3.71))))
+    assertNull(position.batteryLevelPercent)
+    assertEquals(3.71, position.batteryVoltage)
+    assertTrue(position.battery()!!.isEstimate)
+  }
+
   private fun device(
     status: String = "online",
     category: String? = null,

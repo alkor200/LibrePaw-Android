@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.librepaw.app.R
 import org.librepaw.app.data.pets.AccountPermissions
+import org.librepaw.app.data.pets.BatteryCurve
 import org.librepaw.app.data.pets.Coordinate
 import org.librepaw.app.data.pets.Excursion
 import org.librepaw.app.data.pets.LifetimeStats
@@ -53,11 +54,16 @@ class PetDetailViewModel(private val petId: Int, private val petRepository: PetR
   var isRecalculating by mutableStateOf(false)
     private set
 
+  /** This pet's tracker's own voltage-to-charge curve, for a tracker that reports only its battery voltage (see PetRepository.batteryCurve). */
+  var batteryCurve by mutableStateOf(BatteryCurve.GENERIC)
+    private set
+
   init {
     refresh()
     loadTodaysTrail()
     loadLifetimeStats()
     loadTodaysExcursions()
+    viewModelScope.launch { batteryCurve = petRepository.batteryCurve(petId) }
   }
 
   fun refresh() {

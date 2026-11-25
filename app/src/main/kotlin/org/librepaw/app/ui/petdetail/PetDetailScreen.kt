@@ -418,7 +418,10 @@ private fun statTiles(pet: Pet, viewModel: PetDetailViewModel): List<Tile> {
   val position = pet.lastPosition
   tiles += Tile(Icons.Filled.Speed, stringResource(R.string.pet_detail_speed), position?.let { format.speed(it.speedKilometersPerHour) } ?: "—")
   tiles += Tile(Icons.Filled.Schedule, stringResource(R.string.pet_detail_last_update), pet.lastSeenAt?.let { format.relative(it) } ?: "—")
-  position?.batteryLevelPercent?.let { tiles += Tile(batteryIcon(it), stringResource(R.string.pet_detail_battery), format.percent(it)) }
+  // "≈" for a level estimated from the voltage, see BatteryCurve.
+  position?.battery(viewModel.batteryCurve)?.let {
+    tiles += Tile(batteryIcon(it.percent), stringResource(R.string.pet_detail_battery), (if (it.isEstimate) "≈ " else "") + format.percent(it.percent))
+  }
   viewModel.totalTrailDistanceMeters?.let {
     tiles += Tile(Icons.Filled.Map, stringResource(R.string.pet_detail_distance_today), format.distance(it))
   }

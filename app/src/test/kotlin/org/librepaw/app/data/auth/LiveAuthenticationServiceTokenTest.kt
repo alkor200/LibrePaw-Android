@@ -9,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import org.librepaw.app.data.pets.BatteryCurveStore
 import org.librepaw.app.data.pets.ExcursionCacheStore
 import org.librepaw.app.data.pets.LifetimeStatsStore
 import org.librepaw.app.data.pets.RouteCacheStore
@@ -37,6 +38,7 @@ class LiveAuthenticationServiceTokenTest {
       ExcursionCacheStore(InMemorySharedPreferences()),
       LifetimeStatsStore(InMemorySharedPreferences()),
       RouteCacheStore(Files.createTempDirectory("routes").toFile()),
+      BatteryCurveStore(InMemorySharedPreferences()),
       now = { now },
     )
 
