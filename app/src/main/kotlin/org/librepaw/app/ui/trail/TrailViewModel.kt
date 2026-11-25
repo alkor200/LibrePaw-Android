@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import java.util.Calendar
+import java.util.TimeZone
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -19,12 +21,16 @@ import org.librepaw.app.ui.common.UiText
 import org.librepaw.app.ui.common.toUiText
 
 /**
- * Aggregates every excursion in an adjustable window (default 24 hours), each with its own
- * trail, for [TrailScreen] to draw as a separate colored route. Replaces the old single-day
+ * Aggregates every excursion in an adjustable window (default 24 hours, or a custom range of
+ * days), each with its own trail, for [TrailScreen] to draw as a separate colored route. Replaces the old single-day
  * "Today's Trail" view (see ADR-0020 on the iOS side).
  */
 class TrailViewModel(private val petId: Int, private val petRepository: PetRepository) : ViewModel() {
   var window by mutableStateOf(TrailWindow.ONE_DAY)
+    private set
+
+  /** The days shown while [window] is [TrailWindow.CUSTOM]. Defaults to the last seven days until the user picks one. */
+  var customRange by mutableStateOf(System.currentTimeMillis().let { now -> DayRange(now - 6 * 86_400_000L, now) })
     private set
 
   var excursions by mutableStateOf<List<Excursion>>(emptyList())
@@ -53,7 +59,25 @@ class TrailViewModel(private val petId: Int, private val petRepository: PetRepos
     load()
   }
 
+  /** Switches to [range], even if it's the one already shown (picking it again simply reloads it). */
+  fun selectCustomRange(range: DayRange) {
+    customRange = range
+    window = TrailWindow.CUSTOM
+    load()
+  }
+
   fun retry() = load()
+
+  /**
+   * The span [window] currently covers: a preset reaches back from [now], a custom range runs from
+   * the start of its first day to the end of its last, but never past [now].
+   */
+  fun interval(now: Long = System.currentTimeMillis(), timeZone: TimeZone = TimeZone.getDefault()): Pair<Long, Long> {
+    window.millis?.let { return (now - it) to now }
+    val from = startOfDay(customRange.firstDay, timeZone)
+    val endOfLastDay = startOfDay(customRange.lastDay, timeZone, plusDays = 1)
+    return from to minOf(endOfLastDay, now)
+  }
 
   private fun load() {
     loadJob?.cancel()
@@ -62,8 +86,7 @@ class TrailViewModel(private val petId: Int, private val petRepository: PetRepos
         isLoading = true
         errorMessage = null
         try {
-          val to = System.currentTimeMillis()
-          val from = to - window.millis
+          val (from, to) = interval()
           val fetchedExcursions = petRepository.fetchExcursions(petId, from, to)
           val fetchedTrails = fetchTrails(fetchedExcursions, to)
           excursions = fetchedExcursions
@@ -89,5 +112,16 @@ class TrailViewModel(private val petId: Int, private val petRepository: PetRepos
         }
         .awaitAll()
         .toMap()
+    }
+
+  private fun startOfDay(epochMillis: Long, timeZone: TimeZone, plusDays: Int = 0): Long =
+    Calendar.getInstance(timeZone).run {
+      timeInMillis = epochMillis
+      set(Calendar.HOUR_OF_DAY, 0)
+      set(Calendar.MINUTE, 0)
+      set(Calendar.SECOND, 0)
+      set(Calendar.MILLISECOND, 0)
+      add(Calendar.DAY_OF_MONTH, plusDays)
+      timeInMillis
     }
 }

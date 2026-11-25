@@ -3,14 +3,20 @@ package org.librepaw.app.ui.trail
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.EditCalendar
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -18,10 +24,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,8 +43,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import java.util.Calendar
+import java.util.TimeZone
 import org.librepaw.app.R
 import org.librepaw.app.data.pets.Excursion
 import org.librepaw.app.data.pets.PetPosition
@@ -44,6 +56,7 @@ import org.librepaw.app.ui.common.DARK_MAP_STYLE_URL
 import org.librepaw.app.ui.common.LIGHT_MAP_STYLE_URL
 import org.librepaw.app.ui.common.MapLibreHost
 import org.librepaw.app.ui.common.asString
+import org.librepaw.app.ui.common.rememberFormatting
 import org.librepaw.app.ui.theme.LocalDarkTheme
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -94,6 +107,9 @@ fun TrailScreen(
   modifier: Modifier = Modifier,
   viewModel: TrailViewModel = viewModel(key = "trail-$petId") { TrailViewModel(petId, petRepository) },
 ) {
+  var isPickingCustomRange by remember { mutableStateOf(false) }
+  val format = rememberFormatting()
+
   Scaffold(
     modifier = modifier,
     topBar = {
@@ -115,7 +131,10 @@ fun TrailScreen(
 
       WindowPicker(
         selected = viewModel.window,
+        customRangeLabel =
+          stringResource(R.string.trail_custom_range_label, format.date(viewModel.customRange.firstDay), format.date(viewModel.customRange.lastDay)),
         onSelect = viewModel::selectWindow,
+        onPickCustomRange = { isPickingCustomRange = true },
         modifier = Modifier.align(Alignment.TopCenter).padding(16.dp),
       )
 
@@ -128,7 +147,17 @@ fun TrailScreen(
           Column(modifier = Modifier.padding(24.dp)) {
             Text(stringResource(R.string.trail_empty_title), style = MaterialTheme.typography.titleMedium)
             Text(
-              stringResource(R.string.trail_empty_description, petName, stringResource(viewModel.window.label)),
+              // Not the label lowercased: German capitalizes nouns mid-sentence ("24 Stunden").
+              if (viewModel.window == TrailWindow.CUSTOM) {
+                stringResource(
+                  R.string.trail_empty_description_custom,
+                  petName,
+                  format.date(viewModel.customRange.firstDay),
+                  format.date(viewModel.customRange.lastDay),
+                )
+              } else {
+                stringResource(R.string.trail_empty_description, petName, stringResource(viewModel.window.label))
+              },
               modifier = Modifier.padding(top = 4.dp),
               style = MaterialTheme.typography.bodyMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -165,26 +194,123 @@ fun TrailScreen(
       }
     }
   }
+
+  if (isPickingCustomRange) {
+    CustomRangeDialog(
+      range = viewModel.customRange,
+      onApply = { range ->
+        isPickingCustomRange = false
+        viewModel.selectCustomRange(range)
+      },
+      onDismiss = { isPickingCustomRange = false },
+    )
+  }
 }
 
+/**
+ * The presets as segments, plus a calendar button for a custom range. While a custom range is
+ * active no segment is selected, and the range itself shows underneath, tappable to change it.
+ */
 @Composable
-private fun WindowPicker(selected: TrailWindow, onSelect: (TrailWindow) -> Unit, modifier: Modifier = Modifier) {
+private fun WindowPicker(
+  selected: TrailWindow,
+  customRangeLabel: String,
+  onSelect: (TrailWindow) -> Unit,
+  onPickCustomRange: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
   Surface(
     modifier = modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.large,
     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
   ) {
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
-      TrailWindow.entries.forEachIndexed { index, window ->
-        SegmentedButton(
-          selected = selected == window,
-          onClick = { onSelect(window) },
-          shape = SegmentedButtonDefaults.itemShape(index = index, count = TrailWindow.entries.size),
-        ) {
-          Text(stringResource(window.label))
+    Column(modifier = Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.weight(1f)) {
+          TrailWindow.presets.forEachIndexed { index, window ->
+            SegmentedButton(
+              selected = selected == window,
+              onClick = { onSelect(window) },
+              shape = SegmentedButtonDefaults.itemShape(index = index, count = TrailWindow.presets.size),
+              icon = {},
+            ) {
+              Text(stringResource(window.label), maxLines = 1)
+            }
+          }
+        }
+        IconButton(onClick = onPickCustomRange) {
+          Icon(
+            if (selected == TrailWindow.CUSTOM) Icons.Filled.EditCalendar else Icons.Outlined.CalendarMonth,
+            contentDescription = stringResource(R.string.trail_custom_range),
+            tint = MaterialTheme.colorScheme.primary,
+          )
+        }
+      }
+      if (selected == TrailWindow.CUSTOM) {
+        TextButton(onClick = onPickCustomRange) {
+          Icon(Icons.Outlined.CalendarMonth, contentDescription = null, modifier = Modifier.size(16.dp))
+          Text(customRangeLabel, modifier = Modifier.padding(start = 6.dp), fontWeight = FontWeight.Bold)
         }
       }
     }
+  }
+}
+
+/** Picks the first and last day of a custom range, both included, never in the future. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CustomRangeDialog(range: DayRange, onApply: (DayRange) -> Unit, onDismiss: () -> Unit) {
+  val todayUtc = remember { localDayAsUtcDate(System.currentTimeMillis()) }
+  val state =
+    rememberDateRangePickerState(
+      initialSelectedStartDateMillis = localDayAsUtcDate(range.firstDay),
+      initialSelectedEndDateMillis = localDayAsUtcDate(range.lastDay),
+      selectableDates =
+        object : SelectableDates {
+          override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= todayUtc
+        },
+    )
+  DatePickerDialog(
+    onDismissRequest = onDismiss,
+    confirmButton = {
+      val start = state.selectedStartDateMillis
+      val end = state.selectedEndDateMillis
+      TextButton(
+        // A single tapped day is a range of just that day.
+        onClick = { if (start != null) onApply(DayRange(utcDateAsLocalDay(start), utcDateAsLocalDay(end ?: start))) },
+        enabled = start != null,
+      ) {
+        Text(stringResource(R.string.action_apply))
+      }
+    },
+    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+  ) {
+    DateRangePicker(
+      state = state,
+      title = { Text(stringResource(R.string.trail_custom_range), modifier = Modifier.padding(start = 24.dp, top = 16.dp)) },
+      showModeToggle = false,
+      modifier = Modifier.weight(1f),
+    )
+  }
+}
+
+/** The date pickers work in UTC midnights; the local calendar day of [epochMillis] as one of those. */
+private fun localDayAsUtcDate(epochMillis: Long): Long {
+  val local = Calendar.getInstance().apply { timeInMillis = epochMillis }
+  return Calendar.getInstance(TimeZone.getTimeZone("UTC")).run {
+    clear()
+    set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH))
+    timeInMillis
+  }
+}
+
+/** The reverse of [localDayAsUtcDate]: noon of that day locally, safely inside it whatever DST does. */
+private fun utcDateAsLocalDay(utcDateMillis: Long): Long {
+  val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utcDateMillis }
+  return Calendar.getInstance().run {
+    clear()
+    set(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH), utc.get(Calendar.DAY_OF_MONTH), 12, 0)
+    timeInMillis
   }
 }
 

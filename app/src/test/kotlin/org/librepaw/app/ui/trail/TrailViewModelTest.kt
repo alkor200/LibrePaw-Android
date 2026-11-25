@@ -1,5 +1,7 @@
 package org.librepaw.app.ui.trail
 
+import java.util.Calendar
+import java.util.TimeZone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -72,6 +74,50 @@ class TrailViewModelTest {
 
     assertEquals(1, repository.fetchExcursionsCallCount)
   }
+
+  @Test
+  fun interval_ofAPreset_reachesBackFromNow() {
+    val viewModel = TrailViewModel(petId = 1, petRepository = FakePetRepository(emptyList(), emptyMap()))
+    viewModel.selectWindow(TrailWindow.SEVEN_DAYS)
+    val now = date(20)
+
+    assertEquals((now - 7 * 86_400_000L) to now, viewModel.interval(now, berlin))
+  }
+
+  @Test
+  fun interval_ofACustomRange_coversItsFirstAndLastDayEntirely() {
+    val viewModel = TrailViewModel(petId = 1, petRepository = FakePetRepository(emptyList(), emptyMap()))
+    viewModel.selectCustomRange(DayRange(date(10, 15), date(12, 9)))
+
+    assertEquals(date(10, 0) to date(13, 0), viewModel.interval(date(20), berlin))
+  }
+
+  @Test
+  fun interval_ofACustomRangeEndingToday_stopsAtNow() {
+    val viewModel = TrailViewModel(petId = 1, petRepository = FakePetRepository(emptyList(), emptyMap()))
+    viewModel.selectCustomRange(DayRange(date(15), date(20)))
+    val now = date(20, 14)
+
+    assertEquals(now, viewModel.interval(now, berlin).second)
+  }
+
+  @Test
+  fun selectCustomRange_reloads() {
+    val repository = FakePetRepository(excursions = emptyList(), trailsByExcursionId = emptyMap())
+    val viewModel = TrailViewModel(petId = 1, petRepository = repository)
+    dispatcher.scheduler.advanceUntilIdle()
+
+    viewModel.selectCustomRange(DayRange(date(10), date(12)))
+    dispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(TrailWindow.CUSTOM, viewModel.window)
+    assertEquals(2, repository.fetchExcursionsCallCount)
+  }
+
+  private val berlin = TimeZone.getTimeZone("Europe/Berlin")
+
+  private fun date(day: Int, hour: Int = 12): Long =
+    Calendar.getInstance(berlin).apply { clear(); set(2026, Calendar.NOVEMBER, day, hour, 0) }.timeInMillis
 
   @Test
   fun load_onFailure_setsErrorMessage() {

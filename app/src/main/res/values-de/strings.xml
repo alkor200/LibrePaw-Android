@@ -3,6 +3,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="action_back">Zurück</string>
     <string name="action_cancel">Abbrechen</string>
+    <string name="action_apply">Anwenden</string>
     <string name="action_save">Speichern</string>
     <string name="action_delete">Löschen</string>
     <string name="action_refresh">Aktualisieren</string>
@@ -145,4 +146,7 @@
     <string name="trail_window_three_days">3 Tage</string>
     <string name="trail_window_seven_days">7 Tage</string>
     <string name="trail_window_thirty_days">30 Tage</string>
+    <string name="trail_custom_range">Eigener Zeitraum</string>
+    <string name="trail_custom_range_label">%1$s bis %2$s</string>
+    <string name="trail_empty_description_custom">%1$s war zwischen %2$s und %3$s auf keinem Ausflug.</string>
 </resources>
