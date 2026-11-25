@@ -22,11 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Battery0Bar
-import androidx.compose.material.icons.filled.Battery2Bar
-import androidx.compose.material.icons.filled.Battery4Bar
-import androidx.compose.material.icons.filled.Battery6Bar
-import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
@@ -67,6 +62,8 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -77,6 +74,7 @@ import org.librepaw.app.R
 import org.librepaw.app.data.pets.AccountPermissions
 import org.librepaw.app.data.pets.Pet
 import org.librepaw.app.data.pets.PetRepository
+import org.librepaw.app.ui.common.BatteryGauge
 import org.librepaw.app.ui.common.NavigationLauncher
 import org.librepaw.app.ui.common.PetAvatar
 import org.librepaw.app.ui.common.PetStatusPresentation
@@ -218,11 +216,25 @@ private fun PetDetailContent(
       modifier = Modifier.padding(top = 16.dp),
       style = MaterialTheme.typography.headlineSmall,
     )
-    Text(
-      statusCaption(pet),
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+      Text(
+        statusCaption(pet),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      // Next to the status rather than as a stat tile, it's as much "how is the tracker right now"
+      // as online/offline and the last report. "≈" for a level estimated from the voltage, see
+      // BatteryCurve.
+      pet.lastPosition?.battery(viewModel.batteryCurve)?.let { battery ->
+        val description =
+          stringResource(R.string.pet_detail_battery) + ": " + (if (battery.isEstimate) "≈ " else "") + rememberFormatting().percent(battery.percent)
+        BatteryGauge(
+          percent = battery.percent,
+          isEstimate = battery.isEstimate,
+          modifier = Modifier.clearAndSetSemantics { contentDescription = description },
+        )
+      }
+    }
 
     // Its own standalone, full-width button below the header rather than a row in the actions
     // list below, same as iOS's own findButton.
@@ -418,10 +430,6 @@ private fun statTiles(pet: Pet, viewModel: PetDetailViewModel): List<Tile> {
   val position = pet.lastPosition
   tiles += Tile(Icons.Filled.Speed, stringResource(R.string.pet_detail_speed), position?.let { format.speed(it.speedKilometersPerHour) } ?: "—")
   tiles += Tile(Icons.Filled.Schedule, stringResource(R.string.pet_detail_last_update), pet.lastSeenAt?.let { format.relative(it) } ?: "—")
-  // "≈" for a level estimated from the voltage, see BatteryCurve.
-  position?.battery(viewModel.batteryCurve)?.let {
-    tiles += Tile(batteryIcon(it.percent), stringResource(R.string.pet_detail_battery), (if (it.isEstimate) "≈ " else "") + format.percent(it.percent))
-  }
   viewModel.totalTrailDistanceMeters?.let {
     tiles += Tile(Icons.Filled.Map, stringResource(R.string.pet_detail_distance_today), format.distance(it))
   }
@@ -445,16 +453,6 @@ private fun statTiles(pet: Pet, viewModel: PetDetailViewModel): List<Tile> {
   }
   return tiles
 }
-
-/** Same breakpoints as iOS's own `batteryIcon(for:)` (PetStatus+Presentation.swift). */
-private fun batteryIcon(percent: Double): ImageVector =
-  when {
-    percent < 13 -> Icons.Filled.Battery0Bar
-    percent < 38 -> Icons.Filled.Battery2Bar
-    percent < 63 -> Icons.Filled.Battery4Bar
-    percent < 88 -> Icons.Filled.Battery6Bar
-    else -> Icons.Filled.BatteryFull
-  }
 
 @Composable
 private fun locationText(pet: Pet): String {
