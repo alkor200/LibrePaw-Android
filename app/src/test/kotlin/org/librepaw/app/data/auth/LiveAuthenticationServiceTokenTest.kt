@@ -1,5 +1,6 @@
 package org.librepaw.app.data.auth
 
+import java.nio.file.Files
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -10,6 +11,7 @@ import org.junit.Before
 import org.junit.Test
 import org.librepaw.app.data.pets.ExcursionCacheStore
 import org.librepaw.app.data.pets.LifetimeStatsStore
+import org.librepaw.app.data.pets.RouteCacheStore
 import org.librepaw.app.testing.InMemorySharedPreferences
 
 /** Login, renewal and expiry against a real (local) HTTP server. */
@@ -34,6 +36,7 @@ class LiveAuthenticationServiceTokenTest {
       credentialStore,
       ExcursionCacheStore(InMemorySharedPreferences()),
       LifetimeStatsStore(InMemorySharedPreferences()),
+      RouteCacheStore(Files.createTempDirectory("routes").toFile()),
       now = { now },
     )
 

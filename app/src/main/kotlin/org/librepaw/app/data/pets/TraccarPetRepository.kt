@@ -20,6 +20,7 @@ class TraccarPetRepository(
   private val client: TraccarClient,
   private val excursionCacheStore: ExcursionCacheStore,
   private val lifetimeStatsStore: LifetimeStatsStore,
+  private val routeCacheStore: RouteCacheStore,
   private val photoCache: PhotoCache = PhotoCache(),
   /** One per repository, i.e. per signed-in session (see LiveAuthenticationService.makePetRepository). */
   private val permissionsCache: AccountPermissionsCache = AccountPermissionsCache(),
@@ -62,9 +63,18 @@ class TraccarPetRepository(
     photoCache.remove(petId)
   }
 
+  /**
+   * Served from [routeCacheStore] when [toEpochMillis] lies at least [ROUTE_CACHE_MINIMUM_AGE_MILLIS]
+   * in the past, the history of such a range doesn't change anymore. Only a range still running
+   * (today's trail, an ongoing excursion) or one that only just ended is fetched live every time.
+   */
   override suspend fun fetchTrail(petId: Int, fromEpochMillis: Long, toEpochMillis: Long): List<PetPosition> {
+    val isFinal = System.currentTimeMillis() - toEpochMillis >= ROUTE_CACHE_MINIMUM_AGE_MILLIS
+    if (isFinal) routeCacheStore.load(petId, serverKey, fromEpochMillis, toEpochMillis)?.let { return it }
     val positions = client.fetchPositionHistory(petId, fromEpochMillis, toEpochMillis)
-    return positions.sortedBy { TraccarDates.parse(it.fixTime) ?: 0L }.map(PetMapping::position)
+    val trail = positions.sortedBy { TraccarDates.parse(it.fixTime) ?: 0L }.map(PetMapping::position)
+    if (isFinal) routeCacheStore.save(trail, petId, serverKey, fromEpochMillis, toEpochMillis)
+    return trail
   }
 
   // MARK: - Home geofences (see ADR-0014/ADR-0016 on the iOS side)
@@ -185,6 +195,9 @@ class TraccarPetRepository(
 
   override suspend fun resetExcursionsCache(petId: Int) {
     excursionCacheStore.clear(petId, serverKey)
+    // Keyed by time range, so routes of excursions whose range changes on recomputation would
+    // otherwise stay behind unused.
+    routeCacheStore.clear(petId, serverKey)
   }
 
   override suspend fun lifetimeExcursionStats(petId: Int): LifetimeStats {
@@ -223,6 +236,13 @@ class TraccarPetRepository(
   }
 
   companion object {
+    /**
+     * How long ago a range has to have ended before its position history counts as final and gets
+     * cached, see [fetchTrail]: a tracker that lost its connection uploads buffered positions late,
+     * so a range that only just ended can still gain positions for a while.
+     */
+    const val ROUTE_CACHE_MINIMUM_AGE_MILLIS = 60 * 60 * 1000L
+
     /** Below this, an exit immediately followed by an enter is GPS/geofence boundary jitter, not a real trip. */
     const val MINIMUM_EXCURSION_DURATION_MILLIS = 60_000L
 

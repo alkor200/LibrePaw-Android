@@ -5,6 +5,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.librepaw.app.data.pets.ExcursionCacheStore
 import org.librepaw.app.data.pets.LifetimeStatsStore
 import org.librepaw.app.data.pets.PetRepository
+import org.librepaw.app.data.pets.RouteCacheStore
 import org.librepaw.app.data.pets.TraccarPetRepository
 import org.librepaw.app.data.traccar.TraccarClient
 import org.librepaw.app.data.traccar.TraccarCredentials
@@ -14,6 +15,7 @@ class LiveAuthenticationService(
   private val credentialStore: CredentialStore,
   private val excursionCacheStore: ExcursionCacheStore,
   private val lifetimeStatsStore: LifetimeStatsStore,
+  private val routeCacheStore: RouteCacheStore,
   private val now: () -> Long = System::currentTimeMillis,
   private val makeClient: (TraccarCredentials) -> TraccarClient = ::TraccarClient,
 ) : AuthenticationService {
@@ -103,12 +105,13 @@ class LiveAuthenticationService(
   private fun clearLocalCaches() {
     excursionCacheStore.clearAll()
     lifetimeStatsStore.clearAll()
+    routeCacheStore.clearAll()
   }
 
   private fun credentials(session: StoredSession) = TraccarCredentials(session.serverUrl.toHttpUrl(), session.email, session.secret)
 
   override fun makePetRepository(session: StoredSession): PetRepository =
-    TraccarPetRepository(makeClient(credentials(session)), excursionCacheStore, lifetimeStatsStore)
+    TraccarPetRepository(makeClient(credentials(session)), excursionCacheStore, lifetimeStatsStore, routeCacheStore)
 
   companion object {
     private const val DAY_MILLIS = 24 * 60 * 60 * 1000L

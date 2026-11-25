@@ -8,6 +8,7 @@ import org.librepaw.app.data.auth.LegacyEncryptedSession
 import org.librepaw.app.data.auth.LiveAuthenticationService
 import org.librepaw.app.data.pets.ExcursionCacheStore
 import org.librepaw.app.data.pets.LifetimeStatsStore
+import org.librepaw.app.data.pets.RouteCacheStore
 import org.librepaw.app.data.settings.AppearancePreferences
 
 /**
@@ -20,7 +21,8 @@ class AppContainer(context: Context) {
   val credentialStore: CredentialStore = KeystoreCredentialStore(context, legacySession::read, legacySession::clear)
   val excursionCacheStore: ExcursionCacheStore = ExcursionCacheStore(context)
   val lifetimeStatsStore: LifetimeStatsStore = LifetimeStatsStore(context)
+  val routeCacheStore: RouteCacheStore = RouteCacheStore(context)
   val authenticationService: AuthenticationService =
-    LiveAuthenticationService(credentialStore, excursionCacheStore, lifetimeStatsStore)
+    LiveAuthenticationService(credentialStore, excursionCacheStore, lifetimeStatsStore, routeCacheStore)
   val appearancePreferences: AppearancePreferences = AppearancePreferences(context)
 }

@@ -1,5 +1,8 @@
 package org.librepaw.app.data.pets
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class PetPosition(
   val id: Long,
   val petId: Int,
