@@ -21,6 +21,8 @@ class TraccarPetRepository(
   private val excursionCacheStore: ExcursionCacheStore,
   private val lifetimeStatsStore: LifetimeStatsStore,
   private val photoCache: PhotoCache = PhotoCache(),
+  /** One per repository, i.e. per signed-in session (see LiveAuthenticationService.makePetRepository). */
+  private val permissionsCache: AccountPermissionsCache = AccountPermissionsCache(),
 ) : PetRepository {
   override suspend fun fetchPets(): List<Pet> =
     coroutineScope {
@@ -38,15 +40,17 @@ class TraccarPetRepository(
     return client.fetchData(photoUrl).also { photoCache.put(pet.id, photoUrl, it) }
   }
 
-  override suspend fun currentUserPermissions(): AccountPermissions {
-    val user = client.fetchCurrentUser()
-    return AccountPermissions(
-      isAdministrator = user.administrator,
-      canManageHomes = user.administrator || !user.readonly,
-      canManageDevice = user.administrator || (!user.readonly && !user.deviceReadonly),
-      canViewExcursions = user.administrator || !user.disableReports,
-    )
-  }
+  /** Loaded once per session, see [AccountPermissionsCache]. */
+  override suspend fun currentUserPermissions(): AccountPermissions =
+    permissionsCache.value {
+      val user = client.fetchCurrentUser()
+      AccountPermissions(
+        isAdministrator = user.administrator,
+        canManageHomes = user.administrator || !user.readonly,
+        canManageDevice = user.administrator || (!user.readonly && !user.deviceReadonly),
+        canViewExcursions = user.administrator || !user.disableReports,
+      )
+    }
 
   override suspend fun renamePet(petId: Int, name: String) {
     client.updateDeviceName(petId, name)

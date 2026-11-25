@@ -230,7 +230,8 @@ private fun PetDetailContent(
     ) {
       // Same order as iOS's own actionsCard: Navigate/View on Map need a known position; Trail
       // and Excursions are both built from Traccar's reports endpoint, hidden when the account
-      // has reports disabled; Sharing stays admin-only, granting another Traccar account access
+      // has reports disabled (but shown when the permissions couldn't be loaded, the destination
+      // then shows its own error, rather than hiding what most accounts can open); Sharing stays admin-only, granting another Traccar account access
       // to a device requires an administrator server-side.
       val position = pet.lastPosition
       if (position != null) {
@@ -241,7 +242,7 @@ private fun PetDetailContent(
         )
         ActionRow(icon = Icons.Filled.Map, label = stringResource(R.string.pet_detail_view_on_map), onClick = { onViewOnMapClick(pet) })
       }
-      if (permissions?.canViewExcursions == true) {
+      if (permissions?.canViewExcursions != false) {
         ActionRow(icon = Icons.Filled.Route, label = stringResource(R.string.pet_detail_trail), onClick = { onTrailClick(pet) })
         ActionRow(icon = Icons.Filled.Pets, label = stringResource(R.string.pet_detail_excursions), onClick = { onExcursionsClick(pet) })
       }
