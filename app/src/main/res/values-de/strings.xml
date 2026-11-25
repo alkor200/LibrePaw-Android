@@ -73,6 +73,8 @@
     <string name="pet_detail_share">%1$s teilen</string>
     <string name="pet_detail_location">Standort</string>
     <string name="pet_detail_no_location">Noch kein Standort.</string>
+    <string name="pet_detail_copied">Kopiert</string>
+    <string name="pet_detail_copy_location">Standort kopieren</string>
     <string name="pet_detail_speed">Geschwindigkeit</string>
     <string name="pet_detail_last_update">Letzte Aktualisierung</string>
     <string name="pet_detail_battery">Akku</string>

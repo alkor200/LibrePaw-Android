@@ -1,5 +1,8 @@
 package org.librepaw.app.ui.petdetail
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -23,6 +26,7 @@ import androidx.compose.material.icons.filled.Battery2Bar
 import androidx.compose.material.icons.filled.Battery4Bar
 import androidx.compose.material.icons.filled.Battery6Bar
 import androidx.compose.material.icons.filled.BatteryFull
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
@@ -48,6 +52,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,11 +60,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
 import org.librepaw.app.R
 import org.librepaw.app.data.pets.AccountPermissions
 import org.librepaw.app.data.pets.Pet
@@ -273,14 +284,69 @@ private fun PetDetailContent(
       }
     }
 
-    Surface(
-      modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-      shape = MaterialTheme.shapes.medium,
-      color = MaterialTheme.colorScheme.surfaceVariant,
+    LocationRow(pet)
+  }
+}
+
+/**
+ * Where the pet was last seen: the address, or the coordinates when the server has no geocoder. A
+ * long press copies whatever it shows, e.g. to paste into another maps app or a message.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun LocationRow(pet: Pet) {
+  val text = locationText(pet)
+  val clipboard = LocalClipboardManager.current
+  val haptics = LocalHapticFeedback.current
+  var copiedAt by remember { mutableStateOf<Long?>(null) }
+  LaunchedEffect(copiedAt) {
+    if (copiedAt != null) {
+      delay(1_500)
+      copiedAt = null
+    }
+  }
+  val canCopy = pet.lastPosition != null
+
+  Surface(
+    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+    shape = MaterialTheme.shapes.medium,
+    color = MaterialTheme.colorScheme.surfaceVariant,
+  ) {
+    Row(
+      modifier =
+        Modifier.fillMaxWidth()
+          .then(
+            if (canCopy) {
+              Modifier.combinedClickable(
+                onClick = {},
+                onLongClickLabel = stringResource(R.string.pet_detail_copy_location),
+                onLongClick = {
+                  clipboard.setText(AnnotatedString(text))
+                  haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                  copiedAt = System.currentTimeMillis()
+                },
+              )
+            } else {
+              Modifier
+            }
+          )
+          .padding(16.dp),
+      verticalAlignment = Alignment.CenterVertically,
     ) {
-      Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+      Column(modifier = Modifier.weight(1f)) {
         Text(stringResource(R.string.pet_detail_location), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(locationText(pet), modifier = Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium)
+        Text(text, modifier = Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium)
+      }
+      AnimatedVisibility(visible = copiedAt != null, enter = fadeIn(), exit = fadeOut()) {
+        Row(modifier = Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+          Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+          Text(
+            stringResource(R.string.pet_detail_copied),
+            modifier = Modifier.padding(start = 4.dp),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.primary,
+          )
+        }
       }
     }
   }
