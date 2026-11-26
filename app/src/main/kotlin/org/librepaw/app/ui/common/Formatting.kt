@@ -45,6 +45,37 @@ class Formatting(private val resources: Resources, val locale: Locale) {
     }
   }
 
+  /** One decimal, e.g. "2,3" walks per day. */
+  fun decimal(value: Double): String = number(value, fractionDigits = 1)
+
+  /** "1 day", "5 days". */
+  fun days(count: Int): String = resources.getQuantityString(R.plurals.stats_days, count, count)
+
+  /** A duration bucket's label in minutes: "< 15 min", "15-30 min", "> 90 min". */
+  fun durationBucket(lowerMillis: Double, upperMillis: Double?): String {
+    val lower = (lowerMillis / 60_000).toInt()
+    val upper = upperMillis?.let { (it / 60_000).toInt() } ?: return "> $lower min"
+    return if (lower == 0) "< $upper min" else "$lower-$upper min"
+  }
+
+  /** A distance bucket's label in kilometers: "< 0,5 km", "1-2 km", "> 5 km". */
+  fun distanceBucket(lowerMeters: Double, upperMeters: Double?): String {
+    val lower = kilometers(lowerMeters)
+    val upper = upperMeters?.let(::kilometers) ?: return "> $lower km"
+    return if (lowerMeters == 0.0) "< $upper km" else "$lower-$upper km"
+  }
+
+  private fun kilometers(meters: Double): String {
+    val km = meters / 1_000
+    return number(km, fractionDigits = if (km == Math.rint(km)) 0 else 1)
+  }
+
+  /** "13. Nov." / "Nov 13", for chart axes. */
+  fun shortDate(epochMillis: Long): String = pattern("MMMd", epochMillis)
+
+  /** "Mo" / "Mon", a weekday's short name. */
+  fun shortWeekday(epochMillis: Long): String = pattern("EEE", epochMillis)
+
   fun speed(kilometersPerHour: Double): String = number(kilometersPerHour, fractionDigits = 1) + " km/h"
 
   /** [percent] is 0 to 100, e.g. a battery level. */

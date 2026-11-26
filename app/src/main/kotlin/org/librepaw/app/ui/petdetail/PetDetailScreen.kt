@@ -78,6 +78,7 @@ import org.librepaw.app.ui.common.BatteryGauge
 import org.librepaw.app.ui.common.NavigationLauncher
 import org.librepaw.app.ui.common.PetAvatar
 import org.librepaw.app.ui.common.PetStatusPresentation
+import org.librepaw.app.ui.common.StatTile
 import org.librepaw.app.ui.common.asString
 import org.librepaw.app.ui.common.rememberFormatting
 import org.librepaw.app.ui.home.BottomBarClearance
@@ -92,6 +93,7 @@ fun PetDetailScreen(
   onHomesClick: (Pet) -> Unit,
   onExcursionsClick: (Pet) -> Unit,
   onTrailClick: (Pet) -> Unit,
+  onStatisticsClick: (Pet) -> Unit,
   onSharePetClick: (Pet) -> Unit,
   onViewOnMapClick: (Pet) -> Unit,
   onFindPetClick: (Pet) -> Unit,
@@ -162,6 +164,7 @@ fun PetDetailScreen(
             onHomesClick = onHomesClick,
             onExcursionsClick = onExcursionsClick,
             onTrailClick = onTrailClick,
+            onStatisticsClick = onStatisticsClick,
             onSharePetClick = onSharePetClick,
             onViewOnMapClick = onViewOnMapClick,
             onFindPetClick = onFindPetClick,
@@ -181,6 +184,7 @@ private fun PetDetailContent(
   onHomesClick: (Pet) -> Unit,
   onExcursionsClick: (Pet) -> Unit,
   onTrailClick: (Pet) -> Unit,
+  onStatisticsClick: (Pet) -> Unit,
   onSharePetClick: (Pet) -> Unit,
   onViewOnMapClick: (Pet) -> Unit,
   onFindPetClick: (Pet) -> Unit,
@@ -270,6 +274,7 @@ private fun PetDetailContent(
       if (permissions?.canViewExcursions != false) {
         ActionRow(icon = Icons.Filled.Route, label = stringResource(R.string.pet_detail_trail), onClick = { onTrailClick(pet) })
         ActionRow(icon = Icons.Filled.Pets, label = stringResource(R.string.pet_detail_excursions), onClick = { onExcursionsClick(pet) })
+        ActionRow(icon = Icons.Filled.BarChart, label = stringResource(R.string.stats_title), onClick = { onStatisticsClick(pet) })
       }
       ActionRow(icon = Icons.Filled.Home, label = stringResource(R.string.pet_detail_homes, pet.name), onClick = { onHomesClick(pet) })
       if (permissions?.isAdministrator == true) {
@@ -277,25 +282,21 @@ private fun PetDetailContent(
       }
     }
 
-    Column(
-      modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-      statTiles(pet, viewModel).chunked(2).forEach { rowTiles ->
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-          rowTiles.forEach { tile ->
-            StatTile(
-              icon = tile.icon,
-              label = tile.label,
-              value = tile.value,
-              modifier = Modifier.weight(1f),
-              onRecalculate = tile.onRecalculate,
-              isRecalculating = viewModel.isRecalculating,
-            )
-          }
-          if (rowTiles.size == 1) Box(modifier = Modifier.weight(1f))
-        }
-      }
+    // Only the tracker's live values here, every statistic lives on the Statistics screen.
+    val format = rememberFormatting()
+    Row(modifier = Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+      StatTile(
+        Icons.Filled.Speed,
+        stringResource(R.string.pet_detail_speed),
+        pet.lastPosition?.let { format.speed(it.speedKilometersPerHour) } ?: "—",
+        Modifier.weight(1f),
+      )
+      StatTile(
+        Icons.Filled.Schedule,
+        stringResource(R.string.pet_detail_last_update),
+        pet.lastSeenAt?.let { format.relative(it) } ?: "—",
+        Modifier.weight(1f),
+      )
     }
 
     LocationRow(pet)
@@ -382,76 +383,6 @@ private fun ActionRow(icon: ImageVector, label: String, onClick: () -> Unit) {
       Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
   }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun StatTile(
-  icon: ImageVector,
-  label: String,
-  value: String,
-  modifier: Modifier = Modifier,
-  onRecalculate: (() -> Unit)? = null,
-  isRecalculating: Boolean = false,
-) {
-  var showMenu by remember { mutableStateOf(false) }
-  val tileModifier = if (onRecalculate != null) modifier.combinedClickable(onClick = {}, onLongClick = { showMenu = true }) else modifier
-
-  Surface(modifier = tileModifier, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
-    Box {
-      Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-        Text(value, modifier = Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleMedium)
-        Text(label, modifier = Modifier.padding(top = 2.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-      }
-      if (onRecalculate != null) {
-        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-          DropdownMenuItem(
-            text = { Text(stringResource(R.string.pet_detail_recalculate)) },
-            leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
-            enabled = !isRecalculating,
-            onClick = {
-              showMenu = false
-              onRecalculate()
-            },
-          )
-        }
-      }
-    }
-  }
-}
-
-private data class Tile(val icon: ImageVector, val label: String, val value: String, val onRecalculate: (() -> Unit)? = null)
-
-@Composable
-private fun statTiles(pet: Pet, viewModel: PetDetailViewModel): List<Tile> {
-  val format = rememberFormatting()
-  val tiles = mutableListOf<Tile>()
-  val position = pet.lastPosition
-  tiles += Tile(Icons.Filled.Speed, stringResource(R.string.pet_detail_speed), position?.let { format.speed(it.speedKilometersPerHour) } ?: "—")
-  tiles += Tile(Icons.Filled.Schedule, stringResource(R.string.pet_detail_last_update), pet.lastSeenAt?.let { format.relative(it) } ?: "—")
-  viewModel.totalTrailDistanceMeters?.let {
-    tiles += Tile(Icons.Filled.Map, stringResource(R.string.pet_detail_distance_today), format.distance(it))
-  }
-  viewModel.totalTimeAwayTodayMillis?.let {
-    tiles += Tile(Icons.Filled.Pets, stringResource(R.string.pet_detail_time_away_today), format.duration(it))
-  }
-  viewModel.lifetimeStats?.takeIf { it.totalDistanceMeters > 0 }?.let {
-    tiles +=
-      Tile(Icons.Filled.Map, stringResource(R.string.pet_detail_total_distance), format.distance(it.totalDistanceMeters), onRecalculate = viewModel::recalculate)
-  }
-  viewModel.lifetimeStats?.takeIf { it.totalDurationMillis > 0 }?.let {
-    tiles +=
-      Tile(Icons.Filled.Pets, stringResource(R.string.pet_detail_total_time_away), format.duration(it.totalDurationMillis), onRecalculate = viewModel::recalculate)
-  }
-  // Spread over every day since the first walk, see LifetimeStats.dailyAverages.
-  viewModel.lifetimeStats?.dailyAverages()?.takeIf { it.distanceMeters > 0 }?.let {
-    tiles +=
-      Tile(Icons.Filled.BarChart, stringResource(R.string.pet_detail_average_distance), format.distance(it.distanceMeters), onRecalculate = viewModel::recalculate)
-    tiles +=
-      Tile(Icons.Filled.CalendarMonth, stringResource(R.string.pet_detail_average_time_away), format.duration(it.durationMillis), onRecalculate = viewModel::recalculate)
-  }
-  return tiles
 }
 
 @Composable

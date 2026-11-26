@@ -86,109 +86,14 @@ class PetDetailViewModelTest {
     assertTrue((state as PetDetailUiState.Loaded).permissions?.canManageDevice == true)
   }
 
-  @Test
-  fun totalTrailDistanceMeters_sumsConsecutiveFixes() {
-    val trail =
-      listOf(
-        position(latitude = 0.0, longitude = 0.0),
-        position(latitude = 0.0, longitude = 0.01),
-        position(latitude = 0.0, longitude = 0.02),
-      )
-    val repository = FakePetRepository(Result.success(listOf(pet(id = 1))), trail = trail)
-    val viewModel = PetDetailViewModel(petId = 1, petRepository = repository)
-    dispatcher.scheduler.advanceUntilIdle()
-
-    val expected =
-      Coordinate(0.0, 0.0).distanceMeters(Coordinate(0.0, 0.01)) + Coordinate(0.0, 0.01).distanceMeters(Coordinate(0.0, 0.02))
-    assertEquals(expected, viewModel.totalTrailDistanceMeters!!, 0.01)
-  }
-
-  @Test
-  fun totalTrailDistanceMeters_withFewerThanTwoPositions_isNull() {
-    val repository = FakePetRepository(Result.success(listOf(pet(id = 1))), trail = listOf(position(0.0, 0.0)))
-    val viewModel = PetDetailViewModel(petId = 1, petRepository = repository)
-    dispatcher.scheduler.advanceUntilIdle()
-
-    assertNull(viewModel.totalTrailDistanceMeters)
-  }
-
-  @Test
-  fun totalTimeAwayTodayMillis_excludesLikelyVehicleTrips() {
-    val walked = excursion(id = 1, startTime = 0L, endTime = 10 * 60_000L, distanceMeters = 500.0)
-    val driven = excursion(id = 2, startTime = 0L, endTime = 10 * 60_000L, distanceMeters = 50_000.0)
-    val repository = FakePetRepository(Result.success(listOf(pet(id = 1))), todaysExcursions = listOf(walked, driven))
-    val viewModel = PetDetailViewModel(petId = 1, petRepository = repository)
-    dispatcher.scheduler.advanceUntilIdle()
-
-    assertEquals(10 * 60_000L, viewModel.totalTimeAwayTodayMillis)
-  }
-
-  @Test
-  fun lifetimeStats_loadsFromRepository() {
-    val stats = LifetimeStats(totalDistanceMeters = 1234.0, totalDurationMillis = 5_678_000L)
-    val repository = FakePetRepository(Result.success(listOf(pet(id = 1))), lifetimeStats = stats)
-    val viewModel = PetDetailViewModel(petId = 1, petRepository = repository)
-    dispatcher.scheduler.advanceUntilIdle()
-
-    assertEquals(stats, viewModel.lifetimeStats)
-  }
-
-  @Test
-  fun recalculate_resetsCachesThenReloads() {
-    val repository = FakePetRepository(Result.success(listOf(pet(id = 1))))
-    val viewModel = PetDetailViewModel(petId = 1, petRepository = repository)
-    dispatcher.scheduler.advanceUntilIdle()
-
-    repository.lifetimeStats = LifetimeStats(totalDistanceMeters = 999.0, totalDurationMillis = 111L)
-    viewModel.recalculate()
-    dispatcher.scheduler.advanceUntilIdle()
-
-    assertTrue(repository.didResetExcursionsCache)
-    assertTrue(repository.didResetLifetimeStats)
-    assertEquals(999.0, viewModel.lifetimeStats?.totalDistanceMeters)
-  }
-
   private fun pet(id: Int) =
     Pet(id = id, name = "Pet$id", species = null, status = Pet.Status.ONLINE, lastSeenAt = null, lastPosition = null, photoUrl = null)
-
-  private fun position(latitude: Double, longitude: Double) =
-    PetPosition(
-      id = 1,
-      petId = 1,
-      latitude = latitude,
-      longitude = longitude,
-      recordedAt = 0L,
-      speedKilometersPerHour = 0.0,
-      address = null,
-      batteryLevelPercent = null,
-    )
-
-  private fun excursion(id: Int, startTime: Long, endTime: Long?, distanceMeters: Double?) =
-    Excursion(
-      id = id.toLong(),
-      startTime = startTime,
-      endTime = endTime,
-      startCoordinate = null,
-      endCoordinate = null,
-      distanceMeters = distanceMeters,
-      startHomeId = null,
-      endHomeId = null,
-    )
 }
 
 private class FakePetRepository(
   private val result: Result<List<Pet>>,
   private val permissionsFail: Boolean = false,
-  private val trail: List<PetPosition> = emptyList(),
-  private val todaysExcursions: List<Excursion> = emptyList(),
-  var lifetimeStats: LifetimeStats = LifetimeStats(totalDistanceMeters = 0.0, totalDurationMillis = 0L),
 ) : PetRepository {
-  var didResetExcursionsCache = false
-    private set
-
-  var didResetLifetimeStats = false
-    private set
-
   override suspend fun fetchPets(): List<Pet> = result.getOrThrow()
 
   override suspend fun fetchPhoto(pet: Pet): ByteArray? = null
@@ -202,7 +107,7 @@ private class FakePetRepository(
 
   override suspend fun setPhoto(petId: Int, jpegData: ByteArray) = throw UnsupportedOperationException("not used by this test")
 
-  override suspend fun fetchTrail(petId: Int, fromEpochMillis: Long, toEpochMillis: Long) = trail
+  override suspend fun fetchTrail(petId: Int, fromEpochMillis: Long, toEpochMillis: Long): List<PetPosition> = emptyList()
 
   override suspend fun homeGeofences(petId: Int): List<HomeGeofence> = emptyList()
 
@@ -214,17 +119,13 @@ private class FakePetRepository(
 
   override suspend fun deleteHomeGeofence(homeId: Int) = throw UnsupportedOperationException("not used by this test")
 
-  override suspend fun fetchExcursions(petId: Int, fromEpochMillis: Long, toEpochMillis: Long) = todaysExcursions
+  override suspend fun fetchExcursions(petId: Int, fromEpochMillis: Long, toEpochMillis: Long): List<Excursion> = emptyList()
 
-  override suspend fun resetExcursionsCache(petId: Int) {
-    didResetExcursionsCache = true
-  }
+  override suspend fun resetExcursionsCache(petId: Int) = throw UnsupportedOperationException("not used by this test")
 
-  override suspend fun lifetimeExcursionStats(petId: Int) = lifetimeStats
+  override suspend fun lifetimeExcursionStats(petId: Int): LifetimeStats = throw UnsupportedOperationException("not used by this test")
 
-  override suspend fun resetLifetimeStats(petId: Int) {
-    didResetLifetimeStats = true
-  }
+  override suspend fun resetLifetimeStats(petId: Int) = throw UnsupportedOperationException("not used by this test")
 
   override suspend fun sharePet(petId: Int, email: String) = throw UnsupportedOperationException("not used by this test")
 }

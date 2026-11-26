@@ -24,6 +24,7 @@ class BatteryCalibrationTest {
     assertEquals(100.0, curve.percent(4.1), 0.0)
     // Half way in voltage is half way in runtime here.
     assertEquals(50.0, curve.percent(3.65), 2.0)
+    assertEquals(100 * 3_600_000L, curve.averageRuntimeMillis)
   }
 
   @Test

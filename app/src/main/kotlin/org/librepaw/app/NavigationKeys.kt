@@ -20,6 +20,8 @@ import org.librepaw.app.data.pets.Excursion
 
 @Serializable data class ExcursionDetail(val petId: Int, val excursion: Excursion) : NavKey
 
+@Serializable data class Statistics(val petId: Int, val petName: String) : NavKey
+
 @Serializable data class Trail(val petId: Int, val petName: String) : NavKey
 
 @Serializable data class Find(val petId: Int, val petName: String) : NavKey

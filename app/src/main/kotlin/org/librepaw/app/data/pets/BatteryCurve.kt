@@ -28,6 +28,8 @@ data class BatteryCurve(
   val points: List<Point>,
   /** How many full discharges this curve was learned from, 0 for [GENERIC]. */
   val cycleCount: Int,
+  /** How long a full charge lasted on average across those discharges, `null` for [GENERIC]. */
+  val averageRuntimeMillis: Long? = null,
 ) {
   @Serializable data class Point(val volts: Double, val percent: Double)
 
@@ -107,6 +109,7 @@ object BatteryCalibration {
     val fractionsByGridIndex = sortedMapOf<Int, MutableList<Double>>()
     val fullVoltages = mutableListOf<Double>()
     val emptyVoltages = mutableListOf<Double>()
+    val runtimes = mutableListOf<Long>()
     for (discharge in discharges) {
       val start = discharge.firstOrNull() ?: continue
       val end = discharge.minByOrNull { it.volts } ?: continue
@@ -114,6 +117,7 @@ object BatteryCalibration {
       val runtime = end.timeMillis - start.timeMillis
       if (runtime < MINIMUM_RUNTIME_MILLIS) continue
       fullVoltages += start.volts
+      runtimes += runtime
       emptyVoltages += end.volts
 
       var runningMin = Double.POSITIVE_INFINITY
@@ -140,7 +144,7 @@ object BatteryCalibration {
       points += BatteryCurve.Point(volts, maxOf(100 * fractions.average(), points.last().percent))
     }
     points += BatteryCurve.Point(full, 100.0)
-    return BatteryCurve(points, cycleCount = emptyVoltages.size)
+    return BatteryCurve(points, cycleCount = emptyVoltages.size, averageRuntimeMillis = runtimes.sum() / runtimes.size)
   }
 
   /** Grid voltages (as multiples of [GRID_STEP]) a running minimum of [volts] has reached, below the discharge's starting voltage. */

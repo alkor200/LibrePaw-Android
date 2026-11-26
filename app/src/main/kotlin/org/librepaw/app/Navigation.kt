@@ -37,6 +37,7 @@ import org.librepaw.app.ui.homes.HomesScreen
 import org.librepaw.app.ui.homes.SetHomeScreen
 import org.librepaw.app.ui.petdetail.PetDetailScreen
 import org.librepaw.app.ui.sharepet.SharePetScreen
+import org.librepaw.app.ui.stats.StatsScreen
 import org.librepaw.app.ui.trail.TrailScreen
 
 @Composable
@@ -163,6 +164,7 @@ fun MainNavigation(authenticationService: AuthenticationService, appearancePrefe
                 onHomesClick = { pet -> backStack.add(Homes(pet.id, pet.name)) },
                 onExcursionsClick = { pet -> backStack.add(Excursions(pet.id, pet.name)) },
                 onTrailClick = { pet -> backStack.add(Trail(pet.id, pet.name)) },
+                onStatisticsClick = { pet -> backStack.add(Statistics(pet.id, pet.name)) },
                 onSharePetClick = { pet -> backStack.add(SharePet(pet.id, pet.name)) },
                 onViewOnMapClick = { pet ->
                   mapFocusPetId = pet.id
@@ -247,6 +249,11 @@ fun MainNavigation(authenticationService: AuthenticationService, appearancePrefe
                 petRepository = repository,
                 onBack = { backStack.removeLastOrNull() },
               )
+            }
+          }
+          entry<Statistics> { key ->
+            petRepository?.let { repository ->
+              StatsScreen(petId = key.petId, petName = key.petName, petRepository = repository, onBack = { backStack.removeLastOrNull() })
             }
           }
           entry<Trail> { key ->

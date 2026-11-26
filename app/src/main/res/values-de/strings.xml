@@ -8,6 +8,7 @@
     <string name="action_delete">Löschen</string>
     <string name="action_refresh">Aktualisieren</string>
     <string name="action_try_again">Erneut versuchen</string>
+    <string name="action_ok">OK</string>
     <string name="action_edit">Bearbeiten</string>
     <string name="action_open_settings">Einstellungen öffnen</string>
     <string name="loading_pets">Haustiere werden geladen…</string>
@@ -79,8 +80,6 @@
     <string name="pet_detail_speed">Geschwindigkeit</string>
     <string name="pet_detail_last_update">Letzte Aktualisierung</string>
     <string name="pet_detail_battery">Akku</string>
-    <string name="pet_detail_distance_today">Strecke heute</string>
-    <string name="pet_detail_time_away_today">Heute unterwegs</string>
     <string name="pet_detail_total_distance">Gesamtstrecke</string>
     <string name="pet_detail_total_time_away">Gesamt unterwegs</string>
     <string name="pet_detail_average_distance">Ø Strecke pro Tag</string>
@@ -153,4 +152,54 @@
     <string name="trail_custom_range">Eigener Zeitraum</string>
     <string name="trail_custom_range_label">%1$s bis %2$s</string>
     <string name="trail_empty_description_custom">%1$s war zwischen %2$s und %3$s auf keinem Ausflug.</string>
+
+    <!-- Statistics -->
+    <string name="stats_title">Statistik</string>
+    <string name="stats_range_ninety_days">90 Tage</string>
+    <string name="stats_couldnt_load">Statistik konnte nicht geladen werden</string>
+    <string name="stats_couldnt_recalculate">Neuberechnung fehlgeschlagen</string>
+    <string name="stats_empty_title">Noch keine Spaziergänge</string>
+    <string name="stats_empty_description">Sobald %1$s in diesem Zeitraum auf einem Ausflug war, erscheinen hier Statistiken.</string>
+    <string name="stats_walks">Spaziergänge</string>
+    <string name="stats_walks_per_day">Spaziergänge pro Tag</string>
+    <string name="stats_average_distance_per_walk">Ø Strecke pro Spaziergang</string>
+    <string name="stats_average_walk_duration">Ø Dauer pro Spaziergang</string>
+    <string name="stats_average_pace">Ø Tempo</string>
+    <string name="stats_current_streak">Aktuelle Serie</string>
+    <string name="stats_distance_per_day">Strecke pro Tag</string>
+    <string name="stats_time_away_per_day">Unterwegs pro Tag</string>
+    <string name="stats_average_value">Ø %1$s</string>
+    <string name="stats_weekly_trend">Wochenverlauf</string>
+    <string name="stats_weekly_trend_caption">Durchschnittliche Strecke pro Tag, Woche für Woche.</string>
+    <string name="stats_activity_calendar">Aktivitätskalender</string>
+    <string name="stats_less">Weniger</string>
+    <string name="stats_more">Mehr</string>
+    <string name="stats_weekdays">Wochentage</string>
+    <string name="stats_weekdays_caption">Durchschnittliche Strecke an jedem Wochentag.</string>
+    <string name="stats_time_of_day">Tageszeit</string>
+    <string name="stats_time_of_day_caption">Wann Spaziergänge beginnen, nach Uhrzeit.</string>
+    <string name="stats_how_long_how_far">Wie lange und wie weit</string>
+    <string name="stats_walks_by_duration">Spaziergänge nach Dauer</string>
+    <string name="stats_walks_by_distance">Spaziergänge nach Strecke</string>
+    <string name="stats_records">Rekorde</string>
+    <string name="stats_farthest_walk">Weitester Spaziergang</string>
+    <string name="stats_longest_walk">Längster Spaziergang</string>
+    <string name="stats_fastest_walk">Schnellster Spaziergang</string>
+    <string name="stats_most_active_day">Aktivster Tag</string>
+    <string name="stats_longest_streak">Längste Serie</string>
+    <string name="stats_earliest_start">Frühester Start</string>
+    <string name="stats_latest_start">Spätester Start</string>
+    <string name="stats_battery">Akku</string>
+    <string name="stats_full_charge_lasts">Eine volle Ladung hält etwa %1$s.</string>
+    <plurals name="stats_battery_learned">
+        <item quantity="one">Geschätzt aus der Spannung des Trackers, gelernt aus einer vollständigen Entladung der letzten 45 Tage.</item>
+        <item quantity="other">Geschätzt aus der Spannung des Trackers, gelernt aus %1$d vollständigen Entladungen der letzten 45 Tage.</item>
+    </plurals>
+    <string name="stats_battery_generic">Geschätzt aus der Spannung des Trackers mit einer typischen Akkukurve, bis er einmal leer gelaufen ist.</string>
+    <string name="stats_vehicle_trips">Vermutliche Auto- oder Zugfahrten, nicht mitgezählt: %1$d</string>
+    <string name="stats_lost_signal_walks">Spaziergänge mit Signalverlust, gezählt soweit aufgezeichnet: %1$d</string>
+    <plurals name="stats_days">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
 </resources>
