@@ -199,12 +199,8 @@
     <string name="stats_earliest_start">Frühester Start</string>
     <string name="stats_latest_start">Spätester Start</string>
     <string name="stats_battery">Akku</string>
-    <string name="stats_full_charge_lasts">Eine volle Ladung hält etwa %1$s.</string>
-    <plurals name="stats_battery_learned">
-        <item quantity="one">Geschätzt aus der Spannung des Trackers, gelernt aus einer vollständigen Entladung der letzten 45 Tage.</item>
-        <item quantity="other">Geschätzt aus der Spannung des Trackers, gelernt aus %1$d vollständigen Entladungen der letzten 45 Tage.</item>
-    </plurals>
-    <string name="stats_battery_generic">Geschätzt aus der Spannung des Trackers mit einer typischen Akkukurve, bis er einmal leer gelaufen ist.</string>
+    <string name="stats_battery_time_left">Reicht noch für etwa %1$s unterwegs</string>
+    <string name="stats_battery_full_charge">Volle Ladung: etwa %1$s unterwegs</string>
     <string name="stats_vehicle_trips">Vermutliche Auto- oder Zugfahrten, nicht mitgezählt: %1$d</string>
     <string name="stats_lost_signal_walks">Spaziergänge mit Signalverlust, gezählt soweit aufgezeichnet: %1$d</string>
     <plurals name="stats_days">

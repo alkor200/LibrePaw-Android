@@ -12,7 +12,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.librepaw.app.R
 import org.librepaw.app.data.pets.AccountPermissions
+import org.librepaw.app.data.pets.BatteryCalibration
 import org.librepaw.app.data.pets.BatteryCurve
+import org.librepaw.app.data.pets.BatteryReading
 import org.librepaw.app.data.pets.Pet
 import org.librepaw.app.data.pets.PetRepository
 import org.librepaw.app.data.traccar.TraccarError
@@ -35,6 +37,13 @@ class PetDetailViewModel(private val petId: Int, private val petRepository: PetR
   var batteryCurve by mutableStateOf(BatteryCurve.GENERIC)
     private set
 
+  /**
+   * The tracker's voltage reports over the last BatteryCalibration.SMOOTHING_WINDOW_MILLIS, so
+   * [battery] can read the level from their median rather than from the latest report alone, which
+   * sags whenever the tracker is busy.
+   */
+  private var recentVoltages by mutableStateOf<List<BatteryCalibration.Sample>>(emptyList())
+
   init {
     refresh()
     viewModelScope.launch { batteryCurve = petRepository.batteryCurve(petId) }
@@ -52,12 +61,38 @@ class PetDetailViewModel(private val petId: Int, private val petRepository: PetR
             // Best-effort and fail-closed: if permissions can't be determined, the edit
             // affordance that depends on them simply stays hidden, same as iOS.
             val permissions = try { petRepository.currentUserPermissions() } catch (e: TraccarError) { null }
+            loadRecentVoltages(pet)
             PetDetailUiState.Loaded(pet, permissions)
           }
         } catch (e: TraccarError) {
           PetDetailUiState.Failed(e.toUiText())
         }
     }
+  }
+
+  private fun loadRecentVoltages(pet: Pet) {
+    val position = pet.lastPosition ?: return
+    if (position.batteryLevelPercent != null || position.batteryVoltage == null) return
+    viewModelScope.launch {
+      val now = System.currentTimeMillis()
+      // Best-effort, without it the level is read from the latest report.
+      val positions = bestEffort(emptyList()) { petRepository.fetchTrail(petId, now - BatteryCalibration.SMOOTHING_WINDOW_MILLIS, now) }
+      recentVoltages = positions.mapNotNull { p -> p.batteryVoltage?.let { BatteryCalibration.Sample(p.recordedAt, it) } }
+    }
+  }
+
+  /**
+   * The level to show for [pet]: the tracker's own percentage when it reports one, otherwise
+   * estimated from its smoothed voltage, the recent reports plus the latest one.
+   */
+  fun battery(pet: Pet): BatteryReading? {
+    val position = pet.lastPosition ?: return null
+    val volts = position.batteryVoltage
+    if (position.batteryLevelPercent != null || volts == null) return position.battery(batteryCurve)
+    val samples = recentVoltages.toMutableList()
+    if (samples.lastOrNull()?.let { it.timeMillis < position.recordedAt } != false) samples += BatteryCalibration.Sample(position.recordedAt, volts)
+    val smoothed = BatteryCalibration.smoothed(samples).lastOrNull()?.volts ?: volts
+    return BatteryReading(batteryCurve.percent(smoothed), isEstimate = true)
   }
 }
 

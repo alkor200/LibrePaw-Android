@@ -10,6 +10,7 @@ import java.util.Calendar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.librepaw.app.R
+import org.librepaw.app.data.pets.BatteryCalibration
 import org.librepaw.app.data.pets.BatteryCurve
 import org.librepaw.app.data.pets.Excursion
 import org.librepaw.app.data.pets.ExcursionStatistics
@@ -133,13 +134,21 @@ class StatsViewModel(private val petId: Int, private val petRepository: PetRepos
       } catch (e: TraccarError) {
         return
       }
+    // A reported percentage as is, a voltage smoothed first (see BatteryCalibration.smoothed), a
+    // single report's voltage sags whenever the tracker is busy.
+    val voltages =
+      positions.mapNotNull { position ->
+        if (position.batteryLevelPercent != null) null else position.batteryVoltage?.let { BatteryCalibration.Sample(position.recordedAt, it) }
+      }
+    val smoothedVolts = BatteryCalibration.smoothed(voltages).associate { it.timeMillis to it.volts }
     val latestPerHour = sortedMapOf<Long, BatteryPoint>()
     var isEstimated = false
     for (position in positions) {
-      val reading = position.battery(curve) ?: continue
+      val reported = position.batteryLevelPercent
+      val percent = reported ?: smoothedVolts[position.recordedAt]?.let(curve::percent) ?: continue
       val hour = position.recordedAt - Math.floorMod(position.recordedAt, 3_600_000L)
-      latestPerHour[hour] = BatteryPoint(hour, reading.percent)
-      isEstimated = reading.isEstimate
+      latestPerHour[hour] = BatteryPoint(hour, percent)
+      isEstimated = reported == null
     }
     batteryHistory = latestPerHour.values.toList()
     batteryIsEstimated = isEstimated

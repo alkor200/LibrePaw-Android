@@ -229,7 +229,7 @@ private fun PetDetailContent(
       // Next to the status rather than as a stat tile, it's as much "how is the tracker right now"
       // as online/offline and the last report. "≈" for a level estimated from the voltage, see
       // BatteryCurve.
-      pet.lastPosition?.battery(viewModel.batteryCurve)?.let { battery ->
+      viewModel.battery(pet)?.let { battery ->
         val description =
           stringResource(R.string.pet_detail_battery) + ": " + (if (battery.isEstimate) "≈ " else "") + rememberFormatting().percent(battery.percent)
         BatteryGauge(

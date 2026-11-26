@@ -43,8 +43,9 @@ class BatteryCurveStore(private val prefs: SharedPreferences) {
     prefs.edit().clear().apply()
   }
 
-  // v2: curves cached before BatteryCurve.averageRuntimeMillis existed lack it, relearned once.
-  private fun key(petId: Int, serverKey: String) = "v2:$serverKey:$petId"
+  // v4: curves cached before they were learned from smoothed voltages over active time rather than
+  // time on the clock, relearned once (v3 was the smoothing alone on the iOS side).
+  private fun key(petId: Int, serverKey: String) = "v4:$serverKey:$petId"
 
   companion object {
     /** Must match the exclusion rules in `backup_rules.xml` / `data_extraction_rules.xml`. */

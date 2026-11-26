@@ -64,7 +64,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -459,16 +458,10 @@ private fun BatterySection(history: List<StatsViewModel.BatteryPoint>, curve: Ba
       thresholdColor = MaterialTheme.colorScheme.error,
     )
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-      curve.averageRuntimeMillis?.let { Footnote(Icons.Filled.Bolt, stringResource(R.string.stats_full_charge_lasts, format.duration(it))) }
-      if (isEstimated) {
-        ChartCaption(
-          if (curve.cycleCount > 0) {
-            pluralStringResource(R.plurals.stats_battery_learned, curve.cycleCount, curve.cycleCount)
-          } else {
-            stringResource(R.string.stats_battery_generic)
-          }
-        )
+      history.last().takeIf { isEstimated }?.let { curve.activeTimeLeftMillis(it.percent) }?.let {
+        Footnote(Icons.AutoMirrored.Filled.DirectionsWalk, stringResource(R.string.stats_battery_time_left, format.batteryTimeLeft(it)))
       }
+      curve.averageActiveRuntimeMillis?.let { Footnote(Icons.Filled.Bolt, stringResource(R.string.stats_battery_full_charge, format.batteryTimeLeft(it))) }
     }
   }
 }

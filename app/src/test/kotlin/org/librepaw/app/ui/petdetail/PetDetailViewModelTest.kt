@@ -12,6 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.librepaw.app.data.pets.AccountPermissions
+import org.librepaw.app.data.pets.BatteryCurve
 import org.librepaw.app.data.pets.Coordinate
 import org.librepaw.app.data.pets.Excursion
 import org.librepaw.app.data.pets.HomeGeofence
@@ -86,6 +87,22 @@ class PetDetailViewModelTest {
     assertTrue((state as PetDetailUiState.Loaded).permissions?.canManageDevice == true)
   }
 
+  @Test
+  fun battery_isReadFromTheRecentReportsMedian_notASingleSag() {
+    val now = System.currentTimeMillis()
+    fun position(minutesAgo: Long, volts: Double) =
+      PetPosition(minutesAgo, 1, 0.0, 0.0, now - minutesAgo * 60_000, 0.0, address = null, batteryLevelPercent = null, batteryVoltage = volts)
+    // The latest report sagged while the tracker was sending.
+    val sagging = pet(id = 1).copy(lastPosition = position(0, 3.4))
+    val repository = FakePetRepository(Result.success(listOf(sagging)), trail = listOf(position(120, 3.8), position(60, 3.8)))
+    val viewModel = PetDetailViewModel(petId = 1, petRepository = repository)
+    dispatcher.scheduler.advanceUntilIdle()
+
+    val battery = viewModel.battery(sagging)!!
+    assertTrue(battery.isEstimate)
+    assertEquals(BatteryCurve.GENERIC.percent(3.8), battery.percent, 0.0)
+  }
+
   private fun pet(id: Int) =
     Pet(id = id, name = "Pet$id", species = null, status = Pet.Status.ONLINE, lastSeenAt = null, lastPosition = null, photoUrl = null)
 }
@@ -93,6 +110,7 @@ class PetDetailViewModelTest {
 private class FakePetRepository(
   private val result: Result<List<Pet>>,
   private val permissionsFail: Boolean = false,
+  private val trail: List<PetPosition> = emptyList(),
 ) : PetRepository {
   override suspend fun fetchPets(): List<Pet> = result.getOrThrow()
 
@@ -107,7 +125,7 @@ private class FakePetRepository(
 
   override suspend fun setPhoto(petId: Int, jpegData: ByteArray) = throw UnsupportedOperationException("not used by this test")
 
-  override suspend fun fetchTrail(petId: Int, fromEpochMillis: Long, toEpochMillis: Long): List<PetPosition> = emptyList()
+  override suspend fun fetchTrail(petId: Int, fromEpochMillis: Long, toEpochMillis: Long): List<PetPosition> = trail
 
   override suspend fun homeGeofences(petId: Int): List<HomeGeofence> = emptyList()
 

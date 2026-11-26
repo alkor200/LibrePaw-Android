@@ -203,12 +203,8 @@
     <string name="stats_earliest_start">Earliest Start</string>
     <string name="stats_latest_start">Latest Start</string>
     <string name="stats_battery">Battery</string>
-    <string name="stats_full_charge_lasts">A full charge lasts about %1$s.</string>
-    <plurals name="stats_battery_learned">
-        <item quantity="one">Estimated from the tracker\'s voltage, learned from one full discharge in the last 45 days.</item>
-        <item quantity="other">Estimated from the tracker\'s voltage, learned from %1$d full discharges in the last 45 days.</item>
-    </plurals>
-    <string name="stats_battery_generic">Estimated from the tracker\'s voltage with a typical battery curve, until it has run empty once.</string>
+    <string name="stats_battery_time_left">Enough for about %1$s out and about</string>
+    <string name="stats_battery_full_charge">Full charge: about %1$s out and about</string>
     <string name="stats_vehicle_trips">Likely car or train rides, not counted: %1$d</string>
     <string name="stats_lost_signal_walks">Walks where the tracker lost its signal, counted as far as recorded: %1$d</string>
     <plurals name="stats_days">

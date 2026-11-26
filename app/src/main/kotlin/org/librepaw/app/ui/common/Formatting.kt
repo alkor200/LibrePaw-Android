@@ -45,6 +45,9 @@ class Formatting(private val resources: Resources, val locale: Locale) {
     }
   }
 
+  /** A battery's estimated time left, rounded to a quarter of an hour: it's an estimate, minutes would claim more than it knows. */
+  fun batteryTimeLeft(millis: Long): String = duration(maxOf(QUARTER_HOUR_MILLIS, Math.round(millis / QUARTER_HOUR_MILLIS.toDouble()) * QUARTER_HOUR_MILLIS))
+
   /** One decimal, e.g. "2,3" walks per day. */
   fun decimal(value: Double): String = number(value, fractionDigits = 1)
 
@@ -138,6 +141,8 @@ class Formatting(private val resources: Resources, val locale: Locale) {
   private fun pattern(skeleton: String, epochMillis: Long): String =
     SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(Date(epochMillis))
 }
+
+private const val QUARTER_HOUR_MILLIS = 15 * 60 * 1000L
 
 /** A [Formatting] in the current app language, rebuilt whenever the configuration (and so the language) changes. */
 @Composable
