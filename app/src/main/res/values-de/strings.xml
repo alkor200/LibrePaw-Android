@@ -128,6 +128,15 @@
     <string name="excursions_away_now">Gerade unterwegs</string>
     <string name="excursions_car_ride">Autofahrt?</string>
     <string name="excursions_signal_lost">Signal verloren</string>
+    <string name="excursions_month">Monat</string>
+    <string name="excursions_week">Woche</string>
+    <string name="excursions_day">Tag</string>
+    <string name="excursions_today">Heute</string>
+    <string name="excursions_previous">Zurück</string>
+    <string name="excursions_next">Weiter</string>
+    <string name="excursions_time_away">Unterwegs</string>
+    <string name="excursions_none_this_day">%1$s war an diesem Tag auf keinem Ausflug.</string>
+    <string name="excursions_time_range">%1$s bis %2$s</string>
     <string name="excursion_lost_signal_notice">Der Tracker hat sich hier zuletzt gemeldet, z. B. weil sein Akku leer war. Der Spaziergang ging vermutlich noch weiter.</string>
     <string name="excursion_vehicle_notice">Das sieht nach einer Auto- oder Zugfahrt aus und wird nicht in die Gesamtwerte eingerechnet.</string>
     <string name="excursion_started">Gestartet</string>

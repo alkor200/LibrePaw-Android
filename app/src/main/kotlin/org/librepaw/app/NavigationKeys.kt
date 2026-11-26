@@ -3,6 +3,7 @@ package org.librepaw.app
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import org.librepaw.app.data.pets.Excursion
+import org.librepaw.app.ui.excursions.OpenedDay
 
 @Serializable data object Main : NavKey
 
@@ -17,6 +18,9 @@ import org.librepaw.app.data.pets.Excursion
 @Serializable data class SetHome(val petId: Int, val homeId: Int?) : NavKey
 
 @Serializable data class Excursions(val petId: Int, val petName: String) : NavKey
+
+/** A day tapped in the excursions calendar, see [OpenedDay]. */
+@Serializable data class ExcursionDay(val petId: Int, val petName: String, val day: OpenedDay) : NavKey
 
 @Serializable data class ExcursionDetail(val petId: Int, val excursion: Excursion) : NavKey
 

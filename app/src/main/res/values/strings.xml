@@ -132,6 +132,15 @@
     <string name="excursions_away_now">Away now</string>
     <string name="excursions_car_ride">Car ride?</string>
     <string name="excursions_signal_lost">Signal lost</string>
+    <string name="excursions_month">Month</string>
+    <string name="excursions_week">Week</string>
+    <string name="excursions_day">Day</string>
+    <string name="excursions_today">Today</string>
+    <string name="excursions_previous">Previous</string>
+    <string name="excursions_next">Next</string>
+    <string name="excursions_time_away">Time Away</string>
+    <string name="excursions_none_this_day">%1$s wasn\'t on any excursion this day.</string>
+    <string name="excursions_time_range">%1$s to %2$s</string>
     <string name="excursion_lost_signal_notice">The tracker stopped reporting here, e.g. because its battery ran out. The walk itself probably went on longer.</string>
     <string name="excursion_vehicle_notice">This looks like a car or train ride, it isn\'t counted in your totals.</string>
     <string name="excursion_started">Started</string>

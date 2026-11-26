@@ -238,6 +238,20 @@ fun MainNavigation(authenticationService: AuthenticationService, appearancePrefe
                 petRepository = repository,
                 onBack = { backStack.removeLastOrNull() },
                 onExcursionClick = { excursion -> backStack.add(ExcursionDetail(key.petId, excursion)) },
+                onDayClick = { day -> backStack.add(ExcursionDay(key.petId, key.petName, day)) },
+              )
+            }
+          }
+          entry<ExcursionDay> { key ->
+            petRepository?.let { repository ->
+              ExcursionsScreen(
+                petId = key.petId,
+                petName = key.petName,
+                petRepository = repository,
+                onBack = { backStack.removeLastOrNull() },
+                onExcursionClick = { excursion -> backStack.add(ExcursionDetail(key.petId, excursion)) },
+                onDayClick = {},
+                openedDay = key.day,
               )
             }
           }
