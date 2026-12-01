@@ -7,19 +7,27 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Route
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,28 +37,36 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.gson.JsonObject
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import org.librepaw.app.R
 import org.librepaw.app.data.pets.Coordinate
 import org.librepaw.app.data.pets.Pet
+import org.librepaw.app.data.pets.PetPosition
 import org.librepaw.app.data.pets.PetRepository
 import org.librepaw.app.data.traccar.TraccarError
 import org.librepaw.app.ui.common.DARK_MAP_STYLE_URL
@@ -60,6 +76,7 @@ import org.librepaw.app.ui.common.LocationHeadingService
 import org.librepaw.app.ui.common.MapLibreHost
 import org.librepaw.app.ui.common.NavigationLauncher
 import org.librepaw.app.ui.common.asString
+import org.librepaw.app.ui.common.rememberFormatting
 import org.librepaw.app.ui.home.BottomBarClearance
 import org.librepaw.app.ui.theme.LocalDarkTheme
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -72,11 +89,14 @@ import org.maplibre.android.location.modes.RenderMode
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 
 private const val PETS_SOURCE_ID = "pets"
@@ -100,11 +120,20 @@ fun PetMapScreen(
   val styleUrl = if (LocalDarkTheme.current) DARK_MAP_STYLE_URL else LIGHT_MAP_STYLE_URL
   val pets = (uiState as? PetMapUiState.Loaded)?.pets.orEmpty()
 
+  // Only while the map is actually on screen, not from the background or another tab.
+  val lifecycleOwner = LocalLifecycleOwner.current
+  LaunchedEffect(viewModel, lifecycleOwner) {
+    lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.keepActiveWalksCurrent() }
+  }
+
   Box(modifier = modifier.fillMaxSize()) {
     PetMarkersMap(
       petRepository = petRepository,
       styleUrl = styleUrl,
       pets = pets,
+      activeWalks = viewModel.activeWalks,
+      latestPositions = viewModel.latestPositions,
+      errorMessage = (uiState as? PetMapUiState.Failed)?.message?.asString(),
       onPetClick = onPetClick,
       focusPetId = focusPetId,
       onFocusConsumed = onFocusConsumed,
@@ -127,18 +156,8 @@ fun PetMapScreen(
             Text(stringResource(R.string.loading_pets), style = MaterialTheme.typography.bodyMedium)
           }
         }
-      is PetMapUiState.Failed ->
-        Surface(
-          modifier = Modifier.align(Alignment.TopCenter).padding(top = 24.dp, start = 24.dp, end = 24.dp),
-          shape = MaterialTheme.shapes.large,
-          color = MaterialTheme.colorScheme.errorContainer,
-        ) {
-          Text(
-            state.message.asString(),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            color = MaterialTheme.colorScheme.onErrorContainer,
-          )
-        }
+      // Shown above the map together with the walk cards, see PetMarkersMap.
+      is PetMapUiState.Failed -> Unit
       is PetMapUiState.Loaded ->
         if (state.pets.isEmpty()) {
           Surface(
@@ -165,6 +184,9 @@ private fun PetMarkersMap(
   petRepository: PetRepository,
   styleUrl: String,
   pets: List<Pet>,
+  activeWalks: List<PetMapViewModel.ActiveWalk>,
+  latestPositions: Map<Int, PetPosition>,
+  errorMessage: String?,
   onPetClick: (Pet) -> Unit,
   focusPetId: Int?,
   onFocusConsumed: () -> Unit,
@@ -174,6 +196,8 @@ private fun PetMarkersMap(
   // The style the latest setStyle call finished loading, for what needs one to attach to.
   var loadedStyle by remember { mutableStateOf<Style?>(null) }
   val latestPets by rememberUpdatedState(pets)
+  val latestActiveWalks by rememberUpdatedState(activeWalks)
+  val latestLatestPositions by rememberUpdatedState(latestPositions)
   val latestOnPetClick by rememberUpdatedState(onPetClick)
   val latestOnFocusConsumed by rememberUpdatedState(onFocusConsumed)
   val fallbackColor = MaterialTheme.colorScheme.surfaceVariant.toArgb()
@@ -273,18 +297,7 @@ private fun PetMarkersMap(
         style.addImage(markerImageId(pet), PetMarkerIconFactory.icon(pet, photosByPetId[pet.id], fallbackColor, pawColor))
       }
 
-      val features =
-        pets.mapNotNull { pet ->
-          val position = pet.lastPosition ?: return@mapNotNull null
-          Feature.fromGeometry(
-            Point.fromLngLat(position.longitude, position.latitude),
-            JsonObject().apply {
-              addProperty("petId", pet.id)
-              addProperty("icon", markerImageId(pet))
-            },
-          )
-        }
-      style.addSource(GeoJsonSource(PETS_SOURCE_ID, FeatureCollection.fromFeatures(features)))
+      style.addSource(GeoJsonSource(PETS_SOURCE_ID, petFeatures(pets, latestLatestPositions, latestActiveWalks)))
       style.addLayer(
         SymbolLayer(PETS_LAYER_ID, PETS_SOURCE_ID)
           .withProperties(PropertyFactory.iconImage(Expression.get("icon")), PropertyFactory.iconAllowOverlap(true))
@@ -320,8 +333,66 @@ private fun PetMarkersMap(
     latestOnFocusConsumed()
   }
 
+  // Routes of the pets out right now, below the pins so a pin always sits on top of its own
+  // route's end, and every pin moved to the pet's latest position.
+  val walkColors = walkPalette()
+  LaunchedEffect(loadedStyle, activeWalks, latestPositions) {
+    val style = loadedStyle ?: return@LaunchedEffect
+    if (!style.isFullyLoaded) return@LaunchedEffect
+    val shown = activeWalks.filter { it.trail.size > 1 }
+    val wanted = shown.map { walkLayerId(it.petId) }.toSet()
+    style.layers.map { it.id }.filter { it.startsWith(WALK_LAYER_PREFIX) && it !in wanted }.forEach { id ->
+      style.removeLayer(id)
+      style.removeSource(id)
+    }
+    activeWalks.forEachIndexed { index, walk ->
+      if (walk.trail.size <= 1) return@forEachIndexed
+      val id = walkLayerId(walk.petId)
+      val line = LineString.fromLngLats(walk.trail.map { Point.fromLngLat(it.longitude, it.latitude) })
+      val source = style.getSourceAs<GeoJsonSource>(id)
+      if (source != null) {
+        source.setGeoJson(line)
+      } else {
+        style.addSource(GeoJsonSource(id, line))
+        style.addLayerBelow(
+          LineLayer(id, id)
+            .withProperties(
+              PropertyFactory.lineColor(walkColors[index % walkColors.size].toArgb()),
+              PropertyFactory.lineWidth(4f),
+              PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+              PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            ),
+          PETS_LAYER_ID,
+        )
+      }
+    }
+    style.getSourceAs<GeoJsonSource>(PETS_SOURCE_ID)?.setGeoJson(petFeatures(latestPets, latestPositions, activeWalks))
+  }
+
   Box(modifier = modifier) {
     MapLibreHost(modifier = Modifier.fillMaxSize(), onMapReady = { map = it })
+    // Kept clear of the status bar on their own, the map underneath draws edge to edge.
+    Column(
+      modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(horizontal = 16.dp).padding(top = 8.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      if (errorMessage != null) {
+        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.errorContainer) {
+          Text(
+            errorMessage,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+          )
+        }
+      }
+      // The cards cover the top of the map, a route fitted under them would end out of sight.
+      val walkPadding = cameraPadding.copy(top = cameraPadding.top + with(density) { (WALK_CARD_HEIGHT + 8.dp).roundToPx() } * activeWalks.size)
+      activeWalks.forEachIndexed { index, walk ->
+        ActiveWalkCard(walk, walkColors[index % walkColors.size]) { map?.let { focusOn(it, walk, walkPadding) } }
+      }
+    }
     LocateButton(
       onClick = {
         if (!hasLocationPermission) {
@@ -458,6 +529,85 @@ private fun fitCamera(map: MapLibreMap, pets: List<Pet>, padding: CameraPadding)
       val bounds =
         LatLngBounds.Builder().apply { positions.forEach { include(LatLng(it.latitude, it.longitude)) } }.build()
       map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, padding.left, padding.top, padding.right, padding.bottom))
+    }
+  }
+}
+
+private const val WALK_LAYER_PREFIX = "active-walk-"
+
+private fun walkLayerId(petId: Int) = "$WALK_LAYER_PREFIX$petId"
+
+private val WALK_CARD_HEIGHT = 44.dp
+
+/** One color per pet out at the same time, its route and its card's dot, the app's own green first. */
+@Composable
+private fun walkPalette(): List<Color> =
+  listOf(MaterialTheme.colorScheme.primary, Color(0xFFFF9500), Color(0xFF007AFF), Color(0xFFAF52DE), Color(0xFFFF2D55), Color(0xFF30B0C7))
+
+/**
+ * A marker per pet, at the newest position known: the one loaded with the map, a newer one from
+ * the minutely refresh, or the end of its walk's route.
+ */
+private fun petFeatures(pets: List<Pet>, latestPositions: Map<Int, PetPosition>, activeWalks: List<PetMapViewModel.ActiveWalk>): FeatureCollection =
+  FeatureCollection.fromFeatures(
+    pets.mapNotNull { pet ->
+      val candidates = listOfNotNull(pet.lastPosition, latestPositions[pet.id], activeWalks.firstOrNull { it.petId == pet.id }?.trail?.lastOrNull())
+      val position = candidates.maxByOrNull { it.recordedAt } ?: return@mapNotNull null
+      Feature.fromGeometry(
+        Point.fromLngLat(position.longitude, position.latitude),
+        JsonObject().apply {
+          addProperty("petId", pet.id)
+          addProperty("icon", markerImageId(pet))
+        },
+      )
+    }
+  )
+
+/** Fits the camera to a walk's whole route so far. */
+private fun focusOn(map: MapLibreMap, walk: PetMapViewModel.ActiveWalk, padding: CameraPadding) {
+  val points = walk.trail.map { LatLng(it.latitude, it.longitude) }
+  when {
+    points.isEmpty() -> return
+    points.size == 1 -> map.animateCamera(CameraUpdateFactory.newLatLngZoom(points.first(), 16.0))
+    else -> {
+      val bounds = LatLngBounds.Builder().apply { points.forEach { include(it) } }.build()
+      map.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, padding.left, padding.top, padding.right, padding.bottom))
+    }
+  }
+}
+
+/** One pet out on a walk right now, above the map: its name, how far it has walked and for how long, the dot in its route's color. */
+@Composable
+private fun ActiveWalkCard(walk: PetMapViewModel.ActiveWalk, color: Color, onClick: () -> Unit) {
+  val format = rememberFormatting()
+  // The duration ticks on by itself, the distance with each reload of the route.
+  val now by
+    produceState(System.currentTimeMillis()) {
+      while (true) {
+        delay(30_000)
+        value = System.currentTimeMillis()
+      }
+    }
+  Surface(
+    onClick = onClick,
+    modifier = Modifier.fillMaxWidth().height(WALK_CARD_HEIGHT),
+    shape = CircleShape,
+    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+    shadowElevation = 2.dp,
+  ) {
+    Row(modifier = Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+      Spacer(Modifier.size(10.dp).background(color, CircleShape))
+      Text(
+        walk.petName,
+        modifier = Modifier.weight(1f).padding(start = 10.dp),
+        style = MaterialTheme.typography.titleSmall,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+      Icon(Icons.Filled.Route, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+      Text(format.distance(walk.distanceMeters), modifier = Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      Icon(Icons.Filled.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp).size(16.dp))
+      Text(format.duration(walk.durationMillis(now)), modifier = Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
   }
 }
