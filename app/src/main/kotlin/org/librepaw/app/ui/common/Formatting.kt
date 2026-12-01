@@ -29,7 +29,10 @@ class Formatting(private val resources: Resources, val locale: Locale) {
   fun distance(meters: Double): String =
     if (meters < 1000) number(meters, fractionDigits = 0) + " m" else number(meters / 1000, fractionDigits = 1) + " km"
 
-  /** "42 min" under an hour, "3h 5m" under a day, "2d 4h" beyond that (unit abbreviations localized). */
+  /**
+   * "42 min" under an hour, "3h 5m" under a day, "2d 4h" beyond that (unit abbreviations
+   * localized), a smaller unit left out when it's zero: "10h", not "10h 0m".
+   */
   fun duration(millis: Long): String {
     val totalMinutes = millis / 60_000
     val days = totalMinutes / (60 * 24)
@@ -39,8 +42,8 @@ class Formatting(private val resources: Resources, val locale: Locale) {
     val h = resources.getString(R.string.duration_hours_abbreviation)
     val m = resources.getString(R.string.duration_minutes_abbreviation)
     return when {
-      days > 0 -> "$days$d $hours$h"
-      hours > 0 -> "$hours$h $minutes$m"
+      days > 0 -> if (hours > 0) "$days$d $hours$h" else "$days$d"
+      hours > 0 -> if (minutes > 0) "$hours$h $minutes$m" else "$hours$h"
       else -> "$minutes ${resources.getString(R.string.duration_minutes_unit)}"
     }
   }
@@ -54,11 +57,14 @@ class Formatting(private val resources: Resources, val locale: Locale) {
   /** "1 day", "5 days". */
   fun days(count: Int): String = resources.getQuantityString(R.plurals.stats_days, count, count)
 
-  /** A duration bucket's label in minutes: "< 15 min", "15-30 min", "> 90 min". */
+  /**
+   * A duration bucket's label in minutes without the unit, "< 15", "15-30", "> 90": six labels with
+   * "min" on each don't fit side by side on a phone, the chart's caption names the unit.
+   */
   fun durationBucket(lowerMillis: Double, upperMillis: Double?): String {
     val lower = (lowerMillis / 60_000).toInt()
-    val upper = upperMillis?.let { (it / 60_000).toInt() } ?: return "> $lower min"
-    return if (lower == 0) "< $upper min" else "$lower-$upper min"
+    val upper = upperMillis?.let { (it / 60_000).toInt() } ?: return "> $lower"
+    return if (lower == 0) "< $upper" else "$lower-$upper"
   }
 
   /** A distance bucket's label in kilometers: "< 0,5 km", "1-2 km", "> 5 km". */

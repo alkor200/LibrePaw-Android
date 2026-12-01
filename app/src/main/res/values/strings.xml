@@ -192,7 +192,7 @@
     <string name="stats_time_of_day">Time of Day</string>
     <string name="stats_time_of_day_caption">When walks start, by hour of the day.</string>
     <string name="stats_how_long_how_far">How Long and How Far</string>
-    <string name="stats_walks_by_duration">Walks by duration</string>
+    <string name="stats_walks_by_duration">Walks by duration, in minutes</string>
     <string name="stats_walks_by_distance">Walks by distance</string>
     <string name="stats_records">Records</string>
     <string name="stats_farthest_walk">Farthest Walk</string>

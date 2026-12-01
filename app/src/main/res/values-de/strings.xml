@@ -188,7 +188,7 @@
     <string name="stats_time_of_day">Tageszeit</string>
     <string name="stats_time_of_day_caption">Wann Spaziergänge beginnen, nach Uhrzeit.</string>
     <string name="stats_how_long_how_far">Wie lange und wie weit</string>
-    <string name="stats_walks_by_duration">Spaziergänge nach Dauer</string>
+    <string name="stats_walks_by_duration">Spaziergänge nach Dauer, in Minuten</string>
     <string name="stats_walks_by_distance">Spaziergänge nach Strecke</string>
     <string name="stats_records">Rekorde</string>
     <string name="stats_farthest_walk">Weitester Spaziergang</string>
