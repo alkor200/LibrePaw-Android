@@ -14,8 +14,11 @@ android {
     // so it can't connect to almost any self-hosted Traccar server (confirmed on an emulator).
     minSdk = 25
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    // The same version as the iOS app, which this is on a par with. The code is major * 10000 +
+    // minor * 100 + patch, so it always grows with the name; F-Droid and the changelogs under
+    // fastlane/ go by the code.
+    versionCode = 10600
+    versionName = "1.6.0"
   }
 
   // Signed only when a keystore is configured outside the repository, e.g. in
