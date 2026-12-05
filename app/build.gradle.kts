@@ -1,3 +1,5 @@
+import com.android.build.api.variant.FilterConfiguration
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
@@ -14,11 +16,11 @@ android {
     // so it can't connect to almost any self-hosted Traccar server (confirmed on an emulator).
     minSdk = 25
     targetSdk = 36
-    // The same version as the iOS app, which this is on a par with. The code is major * 10000 +
-    // minor * 100 + patch, so it always grows with the name; F-Droid and the changelogs under
-    // fastlane/ go by the code.
-    versionCode = 10600
-    versionName = "1.6.0"
+    // In step with the iOS app's version. The code is major * 100000 + minor * 1000 + patch * 10,
+    // so it always grows with the name, and leaves the last digit to tell the per-ABI APKs apart
+    // (see abiVersionCodeOffsets below). 1.6.0 was still 10600, before the per-ABI codes.
+    versionCode = 106010
+    versionName = "1.6.1"
   }
 
   // Signed only when a keystore is configured outside the repository, e.g. in
@@ -84,6 +86,22 @@ android {
   packaging {
     resources {
       excludes += "/META-INF/{AL2.0,LGPL2.1}"
+    }
+  }
+}
+
+// Each per-ABI APK gets its own version code, the base one plus this, the universal APK keeps the
+// base one. F-Droid publishes every ABI as a build of its own and can't tell two APKs with the same
+// version code apart. 64-bit above 32-bit, so a device that runs both gets the 64-bit one. F-Droid
+// takes the release notes from the highest code, x86_64's: changelogs/<base + 4>.txt.
+val abiVersionCodeOffsets = mapOf("armeabi-v7a" to 1, "x86" to 2, "arm64-v8a" to 3, "x86_64" to 4)
+
+androidComponents {
+  onVariants { variant ->
+    variant.outputs.forEach { output ->
+      val abi = output.filters.find { it.filterType == FilterConfiguration.FilterType.ABI }?.identifier
+      val offset = abiVersionCodeOffsets[abi] ?: return@forEach
+      output.versionCode.set(android.defaultConfig.versionCode!! + offset)
     }
   }
 }

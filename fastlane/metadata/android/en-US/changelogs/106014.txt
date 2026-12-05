@@ -1,0 +1,1 @@
+Store-ready builds: one APK per CPU architecture with a version code of its own, so F-Droid can publish the smaller ones.
