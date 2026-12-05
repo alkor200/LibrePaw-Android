@@ -24,7 +24,7 @@ class MainActivity : AppCompatActivity() {
 
     val appContainer = AppContainer(applicationContext)
     // Made-up data for store screenshots, debug builds only (see ScreenshotMode).
-    val authenticationService = ScreenshotMode.authenticationService(intent) ?: appContainer.authenticationService
+    val authenticationService = ScreenshotMode.authenticationService(this, intent) ?: appContainer.authenticationService
 
     enableEdgeToEdge()
     setContent {

@@ -1,8 +1,10 @@
 package org.librepaw.app.screenshots
 
+import android.content.Context
 import android.content.Intent
 import java.util.Calendar
 import okhttp3.HttpUrl
+import org.librepaw.app.R
 import org.librepaw.app.data.auth.AuthenticationService
 import org.librepaw.app.data.auth.StoredSession
 import org.librepaw.app.data.pets.AccountPermissions
@@ -18,7 +20,7 @@ import org.librepaw.app.data.pets.PetRepository
 
 /**
  * Made-up data for taking store screenshots without showing a real account or a real pet's home,
- * the same data as the iOS app's PreviewSupport.swift: Buddy, a dog living next to Tempelhofer Feld
+ * the same data as the iOS app's PreviewSupport.swift (plus a photo): Buddy, a dog living next to Tempelhofer Feld
  * in Berlin, out on a walk right now, with six weeks of walks before it and a battery. Only in
  * debug builds, switched on by launching with `--ez screenshots true`:
  *
@@ -27,13 +29,13 @@ import org.librepaw.app.data.pets.PetRepository
  * ```
  */
 object ScreenshotMode {
-  fun authenticationService(intent: Intent): AuthenticationService? =
-    if (intent.getBooleanExtra("screenshots", false)) ScreenshotAuthenticationService() else null
+  fun authenticationService(context: Context, intent: Intent): AuthenticationService? =
+    if (intent.getBooleanExtra("screenshots", false)) ScreenshotAuthenticationService(context.applicationContext) else null
 }
 
-private class ScreenshotAuthenticationService : AuthenticationService {
+private class ScreenshotAuthenticationService(private val context: Context) : AuthenticationService {
   private val session = StoredSession(serverUrl = "https://traccar.example.com", email = "owner@example.com", password = "screenshots")
-  private val repository by lazy { ScreenshotPetRepository(ScreenshotData(System.currentTimeMillis())) }
+  private val repository by lazy { ScreenshotPetRepository(context, ScreenshotData(System.currentTimeMillis())) }
 
   override fun restoreSession(): StoredSession = session
 
@@ -48,10 +50,11 @@ private class ScreenshotAuthenticationService : AuthenticationService {
   override fun makePetRepository(session: StoredSession): PetRepository = repository
 }
 
-private class ScreenshotPetRepository(private val data: ScreenshotData) : PetRepository {
+private class ScreenshotPetRepository(private val context: Context, private val data: ScreenshotData) : PetRepository {
   override suspend fun fetchPets(): List<Pet> = listOf(data.pet)
 
-  override suspend fun fetchPhoto(pet: Pet): ByteArray? = null
+  /** A white boxer, head and paw, cropped from a photo the owner provided for this. */
+  override suspend fun fetchPhoto(pet: Pet): ByteArray? = context.resources.openRawResource(R.raw.screenshot_buddy).use { it.readBytes() }
 
   override suspend fun currentUserPermissions() =
     AccountPermissions(isAdministrator = true, canManageHomes = true, canManageDevice = true, canViewExcursions = true)
