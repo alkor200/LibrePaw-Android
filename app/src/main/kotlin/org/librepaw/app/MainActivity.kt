@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.librepaw.app.data.settings.AppearanceMode
+import org.librepaw.app.screenshots.ScreenshotMode
 import org.librepaw.app.ui.theme.LibrePawTheme
 import org.librepaw.app.ui.theme.LocalDarkTheme
 
@@ -22,6 +23,8 @@ class MainActivity : AppCompatActivity() {
     super.onCreate(savedInstanceState)
 
     val appContainer = AppContainer(applicationContext)
+    // Made-up data for store screenshots, debug builds only (see ScreenshotMode).
+    val authenticationService = ScreenshotMode.authenticationService(intent) ?: appContainer.authenticationService
 
     enableEdgeToEdge()
     setContent {
@@ -37,9 +40,9 @@ class MainActivity : AppCompatActivity() {
         LibrePawTheme(darkTheme = isDarkTheme) {
           Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             MainNavigation(
-            authenticationService = appContainer.authenticationService,
-            appearancePreferences = appContainer.appearancePreferences,
-          )
+              authenticationService = authenticationService,
+              appearancePreferences = appContainer.appearancePreferences,
+            )
           }
         }
       }
