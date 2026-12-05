@@ -1,0 +1,33 @@
+LibrePaw turns a GPS tracker on your pet's collar and your own Traccar server into a pet tracking app. No subscription, no third-party cloud: your pet's positions stay on the server you run.
+
+LIVE MAP
+• See where your pets are right now, updated live
+• While a pet is out, its route so far is drawn on the map, with distance and duration
+• Works for several pets at once
+
+EXCURSIONS
+• Set one or more homes, and every time your pet leaves one it counts as an excursion
+• Browse all excursions in a calendar by month, week or day
+• Open any excursion to see its route, distance and duration
+
+STATISTICS
+• Distance and time out per day, week and month in charts
+• A calendar view of your pet's most active days
+• Totals and records over everything on record
+
+BATTERY
+• LibrePaw learns how your tracker's battery drains over real use and shows how much time out and about is left
+
+FIND YOUR PET
+• A compass arrow points straight to your pet's last position, with the distance below it
+
+MORE
+• Add a photo and a name for each pet
+• Share pets with your household through Traccar's own user permissions
+• English and German, light and dark mode
+
+WHAT YOU NEED
+• A Traccar server (self-hosted) and an account on it
+• A GPS tracker supported by Traccar. LibrePaw is built and tested with the Mictrack MT710.
+
+LibrePaw is free and open source (GPLv3). It is an independent project and not affiliated with Traccar.
