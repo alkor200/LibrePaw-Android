@@ -60,6 +60,13 @@ android {
       isUniversalApk = true
     }
   }
+  // AGP otherwise embeds a dependency list in every APK, encrypted with a Google public key so that
+  // only Google can read it. F-Droid and IzzyOnDroid reject APKs with that opaque block, and outside
+  // the Play Store nobody can use it. The App Bundle keeps it for Play's SDK warnings.
+  dependenciesInfo {
+    includeInApk = false
+    includeInBundle = true
+  }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
